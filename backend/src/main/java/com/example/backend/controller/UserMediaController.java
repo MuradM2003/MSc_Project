@@ -57,31 +57,20 @@ public class UserMediaController {
     @PutMapping("/watchlist")
     public ResponseEntity<Void> reorderWatchlist(@RequestBody List<String> mediaIds) {
         try {
-            System.out.println("🔄 SIMPLE Reorder request - received " + (mediaIds != null ? mediaIds.size() : 0) + " items");
+            System.out.println("🔄 Reorder request - received " + (mediaIds != null ? mediaIds.size() : 0) + " items");
             System.out.println("📝 Media IDs: " + (mediaIds != null ? mediaIds.subList(0, Math.min(3, mediaIds.size())) : "null"));
             
-            service.simpleReorderWatchlist(mediaIds);
-            System.out.println("✅ SIMPLE Reorder completed successfully");
+            service.reorderWatchlist(mediaIds);
+            System.out.println("✅ Reorder completed successfully");
             return ResponseEntity.ok().build();
         } catch (Exception e) {
-            System.err.println("❌ SIMPLE Reorder failed: " + e.getMessage());
+            System.err.println("❌ Reorder failed: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(500).build();
         }
     }
 
-    @PostMapping("/test-reorder")
-    public ResponseEntity<String> testReorder(@RequestBody List<String> mediaIds) {
-        try {
-            System.out.println("🧪 TEST REORDER - NO AUTH - received " + (mediaIds != null ? mediaIds.size() : 0) + " items");
-            service.simpleReorderWatchlist(mediaIds);
-            return ResponseEntity.ok("SUCCESS: Reordered " + (mediaIds != null ? mediaIds.size() : 0) + " items");
-        } catch (Exception e) {
-            System.err.println("❌ TEST REORDER failed: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body("ERROR: " + e.getMessage());
-        }
-    }
+
 
     @GetMapping("/similar")
     public List<MediaBriefDTO> getSimilarTasteRecommendations() {

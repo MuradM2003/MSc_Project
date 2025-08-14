@@ -38,8 +38,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // Skip JWT processing for permitAll endpoints
         String requestURI = req.getRequestURI();
-        if (requestURI.equals("/auth/google") || requestURI.equals("/auth/logout") || 
-            (requestURI.equals("/api/watchlist") && "PUT".equals(req.getMethod()))) {
+        if (requestURI.equals("/auth/google") || requestURI.equals("/auth/logout")) {
             System.out.println("⚡ BYPASSING JWT for: " + req.getMethod() + " " + requestURI);
             chain.doFilter(req, res);
             return;

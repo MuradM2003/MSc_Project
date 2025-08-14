@@ -178,14 +178,14 @@ class ApiService {
 
   async reorderWatchlist(order) {
     try {
-      console.log('🧪 Using TEST endpoint - sending order:', order);
+      console.log('📝 Sending reorder request - order:', order);
       
-      const response = await apiClient.post('/api/test-reorder', order);
-      console.log('✅ TEST Reorder response:', response.status, response.data);
+      const response = await apiClient.put('/api/watchlist', order);
+      console.log('✅ Reorder response:', response.status);
       return { success: true };
     } catch (error) {
       const status = error.response?.status;
-      console.error('❌ TEST Reorder error:', status, error.response?.data || error.message);
+      console.error('❌ Reorder error:', status, error.response?.data || error.message);
       
       if (status === 403 || status === 401) {
         throw new Error('Authentication required');

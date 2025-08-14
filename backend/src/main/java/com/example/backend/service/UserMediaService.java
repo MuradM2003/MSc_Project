@@ -120,13 +120,8 @@ public class UserMediaService {
     }
 
     @Transactional
-    public void simpleReorderWatchlist(List<String> mediaIds) {
-        Long userId = AuthUser.id();
-        if (userId == null) {
-            // TEMPORARY: Use hardcoded user ID for testing when not authenticated
-            userId = 5L; // This is your user ID from the logs
-            System.out.println("⚠️ TEMP: Using hardcoded user ID " + userId + " for testing");
-        }
+    public void reorderWatchlist(List<String> mediaIds) {
+        Long userId = currentUserIdOrThrow();
         System.out.println("👤 Reordering for user: " + userId);
 
         if (mediaIds == null || mediaIds.isEmpty()) {

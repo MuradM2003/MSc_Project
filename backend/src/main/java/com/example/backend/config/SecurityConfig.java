@@ -41,8 +41,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/google", "/auth/logout").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/recommendations/**").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/watchlist").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/test-reorder").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter,
