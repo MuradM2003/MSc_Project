@@ -37,6 +37,8 @@ public class RecommendationController {
         return recommendationService.getRecommendations(
                 mergedGenres, mergedYears, mergedMoods, minVotes, maxVotes, page
         );
+
+        
     }
 
     private List<String> splitCsv(String csv) {
