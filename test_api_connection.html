@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Connection Test (Axios)</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>API Connection Test (Axios)</h1>
+    
+    <div class="test-section">
+        <h3>Test Backend Connection</h3>
+        <button onclick="testBackendConnection()">Test Backend</button>
+        <div id="backend-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Test Google Auth Endpoint</h3>
+        <button onclick="testGoogleAuth()">Test Google Auth</button>
+        <div id="google-auth-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Test CORS</h3>
+        <button onclick="testCORS()">Test CORS</button>
+        <div id="cors-result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        
+        // Configure axios defaults
+        axios.defaults.baseURL = API_BASE;
+        axios.defaults.withCredentials = true;
+        
+        async function testBackendConnection() {
+            const resultDiv = document.getElementById('backend-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await axios.get('/auth/me');
+                resultDiv.innerHTML = `<div class="success">✅ Backend is accessible (Status: ${response.status})</div>`;
+            } catch (error) {
+                if (error.response) {
+                    resultDiv.innerHTML = `<div class="error">❌ Backend responded with status: ${error.response.status}</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Connection failed: ${error.message}</div>`;
+                }
+            }
+        }
+        
+        async function testGoogleAuth() {
+            const resultDiv = document.getElementById('google-auth-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await axios.post('/auth/google', { idToken: 'test-token' });
+                resultDiv.innerHTML = `<div class="error">❌ Unexpected success response: ${response.status}</div>`;
+            } catch (error) {
+                if (error.response && error.response.status === 500) {
+                    resultDiv.innerHTML = `<div class="success">✅ Endpoint accessible (Expected error for invalid token)</div>`;
+                } else if (error.response) {
+                    resultDiv.innerHTML = `<div class="error">❌ Unexpected response: ${error.response.status}</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Connection failed: ${error.message}</div>`;
+                }
+            }
+        }
+        
+        async function testCORS() {
+            const resultDiv = document.getElementById('cors-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await axios.options('/auth/me');
+                resultDiv.innerHTML = `<div class="success">✅ CORS preflight successful (Status: ${response.status})</div>`;
+            } catch (error) {
+                if (error.response) {
+                    resultDiv.innerHTML = `<div class="success">✅ CORS response received (Status: ${error.response.status})</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ CORS failed: ${error.message}</div>`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
