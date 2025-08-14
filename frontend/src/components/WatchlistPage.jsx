@@ -517,7 +517,7 @@ const WatchlistPage = () => {
               Your watchlist is empty
             </Typography>
             <Typography variant="body1" className="text-gray-500 mb-6">
-              Start adding movies and TV shows to your watchlist from the discovery page
+              Start adding movies and TV shows to your watchlist 
             </Typography>
             <Button 
               variant="contained" 
@@ -530,18 +530,7 @@ const WatchlistPage = () => {
           </div>
         ) : (
           <>
-            <Typography 
-              variant="h4" 
-              className="text-center font-extrabold bg-gradient-to-r from-violet-300 via-purple-300 to-sky-300 bg-clip-text text-transparent mb-6 tracking-tight drop-shadow-md"
-            >
-              Your Saved Titles
-            </Typography>
-            <Typography 
-              variant="body2" 
-              className="text-center text-gray-400 mb-4 italic"
-            >
-              💡 Drag and drop items to reorder your watchlist
-            </Typography>
+            
             
             <DndContext
               sensors={sensors}
