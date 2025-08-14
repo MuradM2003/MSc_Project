@@ -1,7 +1,7 @@
 import { Card, CardContent, CardMedia, Typography, Chip, Box, Rating, IconButton, Tooltip } from '@mui/material';
 import { Favorite, Bookmark, Info } from '@mui/icons-material';
 
-const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInWatchlist = false }) => {
+const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInWatchlist = false, hideActions = false }) => {
   // Add null check for film
   if (!film) {
     return (
@@ -84,35 +84,37 @@ const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInW
           className="w-full h-48 object-contain"
         />
         
-        <div className="absolute top-2 right-2 space-y-1">
-          <Tooltip title={isLiked ? "Remove from Favorites" : "Add to Favorites"} arrow>
-            <IconButton
-              onClick={() => onFavorite?.(film)}
-              className={`${
-                isLiked 
-                  ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/50' 
-                  : 'bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white backdrop-blur-sm border border-white/30 hover:border-red-400'
-              } transition-all duration-300 transform hover:scale-110 hover:rotate-3 shadow-lg hover:shadow-red-500/50`}
-              size="small"
-            >
-              <Favorite className={`text-xs ${isLiked ? 'text-white' : ''}`} />
-            </IconButton>
-          </Tooltip>
-          
-          <Tooltip title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"} arrow>
-            <IconButton
-              onClick={() => onBookmark?.(film)}
-              className={`${
-                isInWatchlist 
-                  ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-500/50' 
-                  : 'bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white backdrop-blur-sm border border-white/30 hover:border-blue-400'
-              } transition-all duration-300 transform hover:scale-110 hover:-rotate-3 shadow-lg hover:shadow-blue-500/50`}
-              size="small"
-            >
-              <Bookmark className={`text-xs ${isInWatchlist ? 'text-white' : ''}`} />
-            </IconButton>
-          </Tooltip>
-        </div>
+        {!hideActions && (
+          <div className="absolute top-2 right-2 space-y-1">
+            <Tooltip title={isLiked ? "Remove from Favorites" : "Add to Favorites"} arrow>
+              <IconButton
+                onClick={() => onFavorite?.(film)}
+                className={`${
+                  isLiked 
+                    ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/50' 
+                    : 'bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white backdrop-blur-sm border border-white/30 hover:border-red-400'
+                } transition-all duration-300 transform hover:scale-110 hover:rotate-3 shadow-lg hover:shadow-red-500/50`}
+                size="small"
+              >
+                <Favorite className={`text-xs ${isLiked ? 'text-white' : ''}`} />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"} arrow>
+              <IconButton
+                onClick={() => onBookmark?.(film)}
+                className={`${
+                  isInWatchlist 
+                    ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-500/50' 
+                    : 'bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white backdrop-blur-sm border border-white/30 hover:border-blue-400'
+                } transition-all duration-300 transform hover:scale-110 hover:-rotate-3 shadow-lg hover:shadow-blue-500/50`}
+                size="small"
+              >
+                <Bookmark className={`text-xs ${isInWatchlist ? 'text-white' : ''}`} />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
 
         <div className="absolute bottom-2 left-2">
           <Tooltip title="Film Details" arrow>
