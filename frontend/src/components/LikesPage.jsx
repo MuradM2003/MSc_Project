@@ -313,7 +313,7 @@ const LikesPage = () => {
                 You haven't liked anything yet
               </Typography>
               <Typography variant="body1" className="text-gray-500 mb-6">
-                Start liking movies and TV shows from the discovery page to see them here
+                Start liking movies and TV shows  to see them here
               </Typography>
               <Button 
                 variant="contained" 

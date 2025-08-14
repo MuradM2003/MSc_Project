@@ -10,6 +10,7 @@ public record MediaBriefDTO(
         List<String> genres,
         Integer numVotes,
         String posterUrl,
+        String plotSummary,
         List<String> emotions) {
 
 }

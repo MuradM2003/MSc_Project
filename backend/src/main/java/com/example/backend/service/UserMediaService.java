@@ -174,6 +174,7 @@ public class UserMediaService {
                 parseJsonArray(m.getGenres()),
                 m.getNumVotes(),
                 m.getPosterUrl(),
+                m.getPlotSummary(),
                 parseJsonArray(m.getPredictedEmotions())
         );
     }
