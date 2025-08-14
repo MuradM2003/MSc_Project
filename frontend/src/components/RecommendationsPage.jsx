@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Typography, Button, Box, Container, Chip, Fade, Modal, IconButton, FormControl, FormGroup, FormControlLabel, Checkbox, Slider, Divider, Tooltip, Badge, TextField, Pagination, CircularProgress } from '@mui/material';
-import { Close, Favorite, Bookmark, Refresh } from '@mui/icons-material';
+import { Close, Favorite, Bookmark, Refresh, Logout as LogoutIcon, Psychology } from '@mui/icons-material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEmotion } from '../contexts/EmotionContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -93,10 +93,10 @@ const FilmDetailsModal = ({ film, open, onClose, onFavorite, onBookmark, isLiked
           <div className="p-8 space-y-6">
             {film.plotSummary && (
               <div className="space-y-3">
-                <Typography variant="h5" className="text-white font-bold">
+                <Typography variant="h5" className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-rose-300 bg-clip-text text-transparent font-extrabold tracking-tight">
                   Plot Summary
                 </Typography>
-                <Typography variant="body1" className="text-gray-300 leading-relaxed text-lg">
+                <Typography variant="body1" className="text-gray-200 leading-relaxed text-[1.05rem] bg-gradient-to-br from-slate-900/40 to-slate-800/20 border border-white/10 rounded-xl p-4 shadow-inner">
                   {film.plotSummary}
                 </Typography>
               </div>
@@ -315,7 +315,14 @@ const RecommendationsPage = () => {
   const fetchSimilarTasteRecommendations = useCallback(async () => {
     try {
       const response = await apiService.getSimilarTasteRecommendations();
-      setSimilarTasteFilms(response);
+      const uniqueFilms = Array.isArray(response)
+        ? response.filter((film, index, self) => {
+            const key = film && film.tconst;
+            if (!key) return false;
+            return index === self.findIndex(f => f && f.tconst === key);
+          })
+        : [];
+      setSimilarTasteFilms(uniqueFilms);
     } catch (err) {
       console.error('Error fetching similar taste recommendations:', err);
       setSimilarTasteFilms([]);
@@ -488,7 +495,7 @@ const RecommendationsPage = () => {
           <Box className="text-center mb-8 sm:mb-12">
             <Typography 
               variant="h2" 
-              className="font-black bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-4 sm:mb-6 text-3xl sm:text-4xl md:text-5xl lg:text-6xl tracking-tight"
+              className="font-black bg-gradient-to-r from-sky-300 via-fuchsia-300 to-rose-300 bg-clip-text text-transparent mb-4 sm:mb-6 text-3xl sm:text-4xl md:text-5xl lg:text-6xl tracking-tight drop-shadow-lg"
             >
               Film Recommendations
             </Typography>
@@ -530,7 +537,8 @@ const RecommendationsPage = () => {
                       }}
                     />
                     {searchQuery && (
-                      <div className="mt-2 text-xs text-cyan-300/80">
+                      <div className="mt-2 inline-flex items-center gap-2 text-[11px] text-cyan-200 bg-cyan-900/20 border border-cyan-400/20 rounded-full px-2 py-1 shadow-sm">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-300" />
                         Searching for: "{searchQuery}"
                       </div>
                     )}
@@ -612,21 +620,58 @@ const RecommendationsPage = () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex flex-col gap-3 w-full sm:w-auto">
                     <div className="flex flex-wrap gap-2 items-center">
-                      <Tooltip title="Clear all filters">
-                        <Button variant="outlined" size="small" onClick={clearFilters} className="border-slate-500 text-slate-300 hover:bg-slate-700/60" sx={{textTransform:'none', fontWeight:'bold'}}>
-                          Reset Filters
+                      <Tooltip 
+                        title="Clear filters"
+                        slotProps={{
+                          tooltip: {
+                            sx: {
+                              bgcolor: 'linear-gradient(90deg, rgba(15,23,42,0.95), rgba(51,65,85,0.95))',
+                              color: '#e2e8f0',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                              borderRadius: '10px',
+                              border: '1px solid rgba(148,163,184,0.35)',
+                              boxShadow: '0 10px 25px rgba(148,163,184,0.25)'
+                            }
+                          }
+                        }}
+                      >
+                        <Button 
+                          variant="outlined" 
+                          size="small" 
+                          onClick={clearFilters}
+                          startIcon={<Close />}
+                          className="rounded-full border-slate-400/50 text-slate-200 hover:bg-slate-700/40 hover:border-slate-300/70 backdrop-blur-sm shadow-md hover:shadow-lg transition-all"
+                          sx={{textTransform:'none', fontWeight:'bold'}}
+                        >
+                          <span className="bg-gradient-to-r from-slate-200 to-slate-100 bg-clip-text text-transparent">Clear Filters</span>
                         </Button>
                       </Tooltip>
-                      <Tooltip title="Refresh recommendations">
+                      <Tooltip 
+                        title="Refresh picks"
+                        slotProps={{
+                          tooltip: {
+                            sx: {
+                              bgcolor: 'linear-gradient(90deg, rgba(6,78,59,0.95), rgba(16,185,129,0.85))',
+                              color: '#ecfdf5',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                              borderRadius: '10px',
+                              border: '1px solid rgba(16,185,129,0.35)',
+                              boxShadow: '0 10px 25px rgba(16,185,129,0.25)'
+                            }
+                          }
+                        }}
+                      >
                         <Button 
                           variant="outlined" 
                           size="small" 
                           onClick={handleRefresh}
                           startIcon={<Refresh />}
-                          className="border-green-500 text-green-400 hover:bg-green-500 hover:text-white" 
+                          className="rounded-full border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-300/80 shadow-md hover:shadow-emerald-500/30 transition-all"
                           sx={{textTransform:'none', fontWeight:'bold'}}
                         >
-                          Refresh
+                          <span className="bg-gradient-to-r from-emerald-200 to-teal-100 bg-clip-text text-transparent">Refresh Picks</span>
                         </Button>
                       </Tooltip>
                     </div>
@@ -634,8 +679,9 @@ const RecommendationsPage = () => {
                     {/* Selected Filters Display */}
                     {(selectedGenres.length > 0 || selectedEmotions.length > 0) && (
                       <div className="flex flex-wrap gap-2 items-center">
-                        <Typography variant="caption" className="text-gray-400 font-medium mr-2">
-                          Active filters:
+                        <Typography variant="caption" className="mr-2 inline-flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-200 bg-slate-800/50 border border-slate-600/40 rounded-full px-2 py-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                          Applied Filters
                         </Typography>
                         {selectedGenres.map(g => (
                           <Chip 
@@ -661,7 +707,10 @@ const RecommendationsPage = () => {
                     )}
                   </div>
                   <Typography variant="subtitle2" className="text-gray-300 font-medium text-center sm:text-right w-full sm:w-auto">
-                    <>Showing <span className="text-white font-bold">{filteredFilms.length}</span> result{filteredFilms.length !== 1 && 's'} of {totalItems} total</>
+                    <span className="inline-flex items-center gap-2 bg-slate-800/40 border border-slate-600/40 rounded-full px-3 py-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-300" />
+                      Showing <span className="text-white font-bold">{filteredFilms.length}</span> curated pick{filteredFilms.length !== 1 && 's'} of {totalItems}
+                    </span>
                   </Typography>
                 </div>
               </div>
@@ -706,10 +755,11 @@ const RecommendationsPage = () => {
             <div className="mb-8 sm:mb-12">
               <Typography 
                 variant="h4" 
-                className="text-center font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent mb-6"
+                className="text-center font-extrabold bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent mb-6 tracking-tight drop-shadow-md"
               >
                 Liked by People with Similar Taste
               </Typography>
+              <br/>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                 {similarTasteFilms
@@ -742,10 +792,11 @@ const RecommendationsPage = () => {
             <div className="mb-8 sm:mb-12">
               <Typography 
                 variant="h4" 
-                className="text-center font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent mb-6"
+                className="text-center font-extrabold bg-gradient-to-r from-violet-300 via-purple-300 to-sky-300 bg-clip-text text-transparent mb-6 tracking-tight drop-shadow-md"
               >
-                Emotion-Based Recommendations
+                Matched Picks for You
               </Typography>
+              <br/>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                 {filteredFilms
@@ -815,7 +866,8 @@ const RecommendationsPage = () => {
               <Button 
                 variant="outlined" 
                 onClick={handleBackToDetection}
-                className="border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white px-6 sm:px-8 py-2 sm:py-3 text-base sm:text-lg font-bold transition-all duration-300 hover:scale-105 w-full sm:w-auto"
+                startIcon={<Psychology />}
+                className="rounded-full border-sky-400/70 text-sky-300 hover:bg-sky-500/20 hover:border-sky-300/90 px-6 sm:px-8 py-2 sm:py-3 text-base sm:text-lg font-bold transition-all duration-300 hover:scale-105 w-full sm:w-auto shadow-md hover:shadow-sky-500/30 backdrop-blur-sm"
                 sx={{
                   borderWidth: '2px',
                   '&:hover': {
@@ -829,7 +881,8 @@ const RecommendationsPage = () => {
               <Button 
                 variant="outlined" 
                 onClick={handleLogout}
-                className="border-red-500 text-red-400 hover:bg-red-500 hover:text-white px-6 sm:px-8 py-2 sm:py-3 text-base sm:text-lg font-bold transition-all duration-300 hover:scale-105 w-full sm:w-auto"
+                startIcon={<LogoutIcon />}
+                className="rounded-full border-rose-400/70 text-rose-300 hover:bg-rose-500/20 hover:border-rose-300/90 px-6 sm:px-8 py-2 sm:py-3 text-base sm:text-lg font-bold transition-all duration-300 hover:scale-105 w-full sm:w-auto shadow-md hover:shadow-rose-500/30 backdrop-blur-sm"
                 sx={{
                   borderWidth: '2px',
                   '&:hover': {

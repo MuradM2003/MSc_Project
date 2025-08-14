@@ -10,9 +10,14 @@ const apiClient = axios.create({
   },
 });
 
+// Add request interceptor to ensure cookies are sent
 apiClient.interceptors.request.use(
   (config) => {
     console.log(`Making ${config.method?.toUpperCase()} request to: ${config.url}`);
+    
+    // Ensure cookies are included for all requests
+    config.withCredentials = true;
+    
     return config;
   },
   (error) => {
@@ -146,6 +151,31 @@ class ApiService {
     }
   }
 
+  async getWatchlistWithETag() {
+    try {
+      const response = await apiClient.get('/api/watchlist');
+      const etag = response.headers?.etag || response.headers?.ETag || null;
+      console.log('Get watchlist (with ETag) response:', { 
+        data: response.data, 
+        count: Array.isArray(response.data) ? response.data.length : 0, 
+        etag,
+        dataType: typeof response.data,
+        isArray: Array.isArray(response.data)
+      });
+      
+      // Ensure we return a valid structure
+      if (!Array.isArray(response.data)) {
+        console.warn('Watchlist response is not an array:', response.data);
+        return { items: [], etag };
+      }
+      
+      return { items: response.data, etag };
+    } catch (error) {
+      console.error('Get watchlist error:', error.response?.data || error.message);
+      throw new Error(error.response?.data?.message || error.message || 'Failed to fetch watchlist');
+    }
+  }
+
   async addToWatchlist(mediaId) {
     try {
       const response = await apiClient.post(`/api/watchlist/${mediaId}`);
@@ -160,8 +190,9 @@ class ApiService {
   async removeFromWatchlist(mediaId) {
     try {
       const response = await apiClient.delete(`/api/watchlist/${mediaId}`);
-      console.log('Remove from watchlist response:', response.status);
-      return response.data;
+      const etag = response.headers?.etag || response.headers?.ETag || null;
+      console.log('Remove from watchlist response:', response.status, 'etag:', etag);
+      return { etag };
     } catch (error) {
       console.error('Remove from watchlist error:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'Failed to remove from watchlist');
@@ -171,12 +202,30 @@ class ApiService {
   async reorderWatchlist(order, etag) {
     try {
       const headers = etag ? { 'If-Match': etag } : {};
+      console.log('Sending reorder request with headers:', headers, 'order:', order);
+      
       const response = await apiClient.put('/api/watchlist', order, { headers });
-      console.log('Reorder watchlist response:', response.status);
-      return response.data;
+      const newEtag = response.headers?.etag || response.headers?.ETag || null;
+      console.log('Reorder watchlist response:', response.status, 'etag:', newEtag);
+      return { etag: newEtag };
     } catch (error) {
-      console.error('Reorder watchlist error:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to reorder watchlist');
+      const status = error.response?.status;
+      const currentEtag = error.response?.headers?.etag || error.response?.headers?.ETag || null;
+      console.error('Reorder watchlist error:', status, error.response?.data || error.message, 'currentEtag:', currentEtag);
+      
+      // Don't throw authentication errors - just return a failure indicator
+      if (status === 403 || status === 401) {
+        console.warn('Authentication issue during reorder, but continuing...');
+        return { error: 'auth_failed', message: 'Authentication issue during reorder' };
+      } else if (status === 412) {
+        const err = new Error('Precondition Failed');
+        err.status = status;
+        err.currentEtag = currentEtag;
+        throw err;
+      }
+      
+      // For other errors, return a failure indicator instead of throwing
+      return { error: 'reorder_failed', message: error.response?.data?.message || error.message || 'Failed to reorder watchlist' };
     }
   }
 

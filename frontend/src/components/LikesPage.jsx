@@ -343,16 +343,32 @@ const LikesPage = () => {
                     />
 
                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <Tooltip title="Remove from list" arrow>
+                      <Tooltip 
+                        title="Remove from list" 
+                        arrow
+                        slotProps={{
+                          tooltip: {
+                            sx: {
+                              background: 'linear-gradient(90deg, rgba(244,63,94,0.95), rgba(236,72,153,0.95))',
+                              color: '#fff',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                              borderRadius: '10px',
+                              border: '1px solid rgba(255,255,255,0.25)',
+                              boxShadow: '0 10px 25px rgba(244,63,94,0.35)'
+                            }
+                          }
+                        }}
+                      >
                         <Button
                           onClick={() => handleUnlike(like.media.tconst)}
                           startIcon={<DeleteOutline />}
-                          className="bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white shadow-lg hover:shadow-red-500/50 transition-all duration-300 transform hover:scale-105"
+                          className="rounded-full bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white shadow-lg hover:shadow-rose-500/40 backdrop-blur-sm border border-white/20 transition-all duration-300 transform hover:scale-105"
                           size="small"
                           variant="contained"
                           sx={{ textTransform: 'none', paddingLeft: '10px', paddingRight: '12px', minHeight: '32px' }}
                         >
-                          Remove from list
+                          <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-100 drop-shadow-sm">Remove from list</span>
                         </Button>
                       </Tooltip>
                     </div>

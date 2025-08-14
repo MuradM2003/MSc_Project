@@ -78,6 +78,23 @@ export const AuthProvider = ({ children }) => {
     setError(null);
   };
 
+  const refreshAuth = async () => {
+    try {
+      setLoading(true);
+      const userData = await apiService.getMe();
+      setUser(userData);
+      setError(null);
+      return userData;
+    } catch (err) {
+      console.error('Refresh auth error:', err);
+      setUser(null);
+      setError(err.message || 'Authentication refresh failed');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const value = {
     user,
     loading,
@@ -85,6 +102,7 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     clearError,
+    refreshAuth,
     isAuthenticated: !!user,
   };
 

@@ -86,7 +86,23 @@ const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInW
         
         {!hideActions && (
           <div className="absolute top-2 right-2 space-y-1">
-            <Tooltip title={isLiked ? "Remove from Favorites" : "Add to Favorites"} arrow>
+            <Tooltip 
+              title={isLiked ? "Remove Favorite" : "Save to Favorites"} 
+              arrow 
+              slotProps={{
+                tooltip: {
+                  sx: {
+                    bgcolor: 'linear-gradient(90deg, rgba(88,28,135,0.95), rgba(219,39,119,0.95))',
+                    color: '#fff',
+                    fontWeight: 700,
+                    letterSpacing: '0.02em',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                    boxShadow: '0 10px 25px rgba(219,39,119,0.35)'
+                  }
+                }
+              }}
+            >
               <IconButton
                 onClick={() => onFavorite?.(film)}
                 className={`${
@@ -100,7 +116,23 @@ const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInW
               </IconButton>
             </Tooltip>
             
-            <Tooltip title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"} arrow>
+            <Tooltip 
+              title={isInWatchlist ? "Remove from Watchlist" : "Save to Watchlist"} 
+              arrow 
+              slotProps={{
+                tooltip: {
+                  sx: {
+                    bgcolor: 'linear-gradient(90deg, rgba(29,78,216,0.95), rgba(8,145,178,0.95))',
+                    color: '#fff',
+                    fontWeight: 700,
+                    letterSpacing: '0.02em',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                    boxShadow: '0 10px 25px rgba(59,130,246,0.35)'
+                  }
+                }
+              }}
+            >
               <IconButton
                 onClick={() => onBookmark?.(film)}
                 className={`${
@@ -117,7 +149,23 @@ const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInW
         )}
 
         <div className="absolute bottom-2 left-2">
-          <Tooltip title="Film Details" arrow>
+          <Tooltip 
+            title="View Details" 
+            arrow 
+            slotProps={{
+              tooltip: {
+                sx: {
+                  background: 'linear-gradient(90deg, rgba(124,58,237,0.95), rgba(244,63,94,0.95))',
+                  color: '#fff',
+                  fontWeight: 700,
+                  letterSpacing: '0.02em',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.25)',
+                  boxShadow: '0 10px 25px rgba(168,85,247,0.35)'
+                }
+              }
+            }}
+          >
             <IconButton
               onClick={() => onInfo?.(film)}
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
