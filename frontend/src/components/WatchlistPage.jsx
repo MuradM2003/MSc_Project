@@ -294,7 +294,7 @@ const WatchlistPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [likes, setLikes] = useState([]);
-  const [etag, setEtag] = useState(null);
+
   const [selectedFilm, setSelectedFilm] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -311,26 +311,24 @@ const WatchlistPage = () => {
     setError(null);
     
     try {
-      const [{ items, etag: nextEtag }, likesResponse] = await Promise.all([
-        apiService.getWatchlistWithETag(),
+      const [watchlistResponse, likesResponse] = await Promise.all([
+        apiService.getWatchlist(),
         apiService.getLikes()
       ]);
-      setWatchlist(Array.isArray(items) ? items : []);
+      setWatchlist(Array.isArray(watchlistResponse) ? watchlistResponse : []);
       setLikes(Array.isArray(likesResponse) ? likesResponse : []);
-      setEtag(nextEtag || null);
     } catch (err) {
       console.error('Error fetching watchlist:', err);
       
       if (err.message === 'Authentication required') {
         try {
           await refreshAuth();
-          const [{ items: retryItems, etag: retryEtag }, retryLikes] = await Promise.all([
-            apiService.getWatchlistWithETag(),
+          const [retryWatchlist, retryLikes] = await Promise.all([
+            apiService.getWatchlist(),
             apiService.getLikes()
           ]);
-          setWatchlist(Array.isArray(retryItems) ? retryItems : []);
+          setWatchlist(Array.isArray(retryWatchlist) ? retryWatchlist : []);
           setLikes(Array.isArray(retryLikes) ? retryLikes : []);
-          setEtag(retryEtag || null);
           setError(null);
           return;
         } catch (retryErr) {
@@ -352,8 +350,7 @@ const WatchlistPage = () => {
 
   const handleRemoveFromWatchlist = async (mediaId) => {
     try {
-      const { etag: nextEtag } = await apiService.removeFromWatchlist(mediaId);
-      setEtag(nextEtag || null);
+      await apiService.removeFromWatchlist(mediaId);
       await fetchWatchlist();
     } catch (err) {
       console.error('Error removing from watchlist:', err);
@@ -362,55 +359,49 @@ const WatchlistPage = () => {
   };
 
   const handleDragEnd = async (event) => {
-    console.log('Drag end event:', event);
+    console.log('🔄 Drag end event:', event);
     const { active, over } = event;
 
+    if (!over) {
+      console.log('❌ No valid drop target');
+      return;
+    }
+
     if (active.id !== over.id) {
-      console.log('Reordering from', active.id, 'to', over.id);
+      console.log('🔄 Reordering from', active.id, 'to', over.id);
       const oldIndex = watchlist.findIndex(item => item.media.tconst === active.id);
       const newIndex = watchlist.findIndex(item => item.media.tconst === over.id);
-      console.log('Indices:', oldIndex, '->', newIndex);
+      console.log('📍 Indices:', oldIndex, '->', newIndex);
+
+      if (oldIndex === -1 || newIndex === -1) {
+        console.error('❌ Could not find items in watchlist');
+        return;
+      }
+
+      // Store original order for rollback
+      const originalOrder = [...watchlist];
 
       try {
         // Create new order array
         const newOrder = arrayMove(watchlist, oldIndex, newIndex);
-        console.log('New order created:', newOrder.map(item => item.media.tconst));
-
-        // Update local state immediately for better UX
         setWatchlist(newOrder);
 
-        // Update positions
-        const updatedOrder = newOrder.map((item, index) => ({
-          mediaId: item.media.tconst,
-          position: index + 1
-        }));
-        console.log('Updated order for backend:', updatedOrder);
+        // Create simple array of media IDs in the new order
+        const mediaIds = newOrder.map(item => item.media.tconst);
 
-        // Send reorder request to backend (don't block UI)
-        try {
-          const result = await apiService.reorderWatchlist(updatedOrder, etag);
-          
-          if (result.error) {
-            console.warn('Reorder had issues:', result.message);
-            // Don't show error to user, just log it
-            // The UI is already updated, so user experience is smooth
-          } else {
-            // Success - update etag
-            setEtag(result.etag || null);
-            console.log('Reorder successful, new etag:', result.etag);
-          }
-        } catch (backendErr) {
-          console.error('Backend reorder failed, but UI updated:', backendErr);
-          // Don't show error to user, just log it
-          // The UI is already updated, so user experience is smooth
-        }
+        console.log('📤 Sending SIMPLE reorder request:', mediaIds.slice(0, 3));
+
+        // Send updated order to the database
+        await apiService.reorderWatchlist(mediaIds);
+        console.log('✅ Reorder successful');
       } catch (err) {
-        console.error('Error reordering watchlist:', err);
-        // Don't logout user for reorder failures
-        setError('Failed to save reorder. Your changes are still visible.');
+        console.error('❌ Error updating watchlist order:', err);
+        // Rollback to original order
+        setWatchlist(originalOrder);
+        setError('Failed to update watchlist order: ' + err.message);
       }
     } else {
-      console.log('No reordering needed, same position');
+      console.log('ℹ️ No reordering needed, same position');
     }
   };
 

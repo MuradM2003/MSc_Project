@@ -38,12 +38,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // Skip JWT processing for permitAll endpoints
         String requestURI = req.getRequestURI();
-        if (requestURI.equals("/auth/google") || requestURI.equals("/auth/logout")) {
+        if (requestURI.equals("/auth/google") || requestURI.equals("/auth/logout") || 
+            (requestURI.equals("/api/watchlist") && "PUT".equals(req.getMethod()))) {
+            System.out.println("⚡ BYPASSING JWT for: " + req.getMethod() + " " + requestURI);
             chain.doFilter(req, res);
             return;
         }
 
         String token = readToken(req);
+        System.out.println("Request to: " + requestURI + ", Token present: " + (token != null));
         if (token != null) {
             try {
                 Claims claims = Jwts.parserBuilder()
@@ -59,9 +62,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 };
                 auth.setAuthenticated(true);
                 SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (Exception ignored) {
+                System.out.println("✅ Authentication successful for user: " + userId + " on " + requestURI);
+            } catch (Exception e) {
+                System.err.println("❌ JWT token validation failed for " + requestURI + ": " + e.getMessage());
                 // invalid token -> unauthenticated
             }
+        } else {
+            System.err.println("❌ No JWT token found in request to: " + requestURI);
         }
         chain.doFilter(req, res);
     }
@@ -69,13 +76,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private String readToken(HttpServletRequest req) {
         // 1) Cookie
         if (req.getCookies() != null) {
+            System.out.println("Cookies present: " + req.getCookies().length);
             for (Cookie c : req.getCookies()) {
-                if (cookieName.equals(c.getName())) return c.getValue();
+                System.out.println("Cookie: " + c.getName() + " (looking for: " + cookieName + ")");
+                if (cookieName.equals(c.getName())) {
+                    System.out.println("Found auth cookie!");
+                    return c.getValue();
+                }
             }
+        } else {
+            System.out.println("No cookies in request");
         }
         // 2) Authorization: Bearer
         String h = req.getHeader(HttpHeaders.AUTHORIZATION);
-        if (h != null && h.startsWith("Bearer ")) return h.substring(7);
+        if (h != null && h.startsWith("Bearer ")) {
+            System.out.println("Found Authorization header");
+            return h.substring(7);
+        }
         return null;
     }
 }

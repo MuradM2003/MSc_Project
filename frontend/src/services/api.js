@@ -65,7 +65,7 @@ class ApiService {
 
   async getMe() {
     try {
-      const response = await apiClient.get('/auth/me');
+      const response = await apiClient.get('/api/users/me');
       console.log('Get me response:', response.data);
       return response.data;
     } catch (error) {
@@ -151,30 +151,7 @@ class ApiService {
     }
   }
 
-  async getWatchlistWithETag() {
-    try {
-      const response = await apiClient.get('/api/watchlist');
-      const etag = response.headers?.etag || response.headers?.ETag || null;
-      console.log('Get watchlist (with ETag) response:', { 
-        data: response.data, 
-        count: Array.isArray(response.data) ? response.data.length : 0, 
-        etag,
-        dataType: typeof response.data,
-        isArray: Array.isArray(response.data)
-      });
-      
-      // Ensure we return a valid structure
-      if (!Array.isArray(response.data)) {
-        console.warn('Watchlist response is not an array:', response.data);
-        return { items: [], etag };
-      }
-      
-      return { items: response.data, etag };
-    } catch (error) {
-      console.error('Get watchlist error:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to fetch watchlist');
-    }
-  }
+
 
   async addToWatchlist(mediaId) {
     try {
@@ -199,33 +176,22 @@ class ApiService {
     }
   }
 
-  async reorderWatchlist(order, etag) {
+  async reorderWatchlist(order) {
     try {
-      const headers = etag ? { 'If-Match': etag } : {};
-      console.log('Sending reorder request with headers:', headers, 'order:', order);
+      console.log('🧪 Using TEST endpoint - sending order:', order);
       
-      const response = await apiClient.put('/api/watchlist', order, { headers });
-      const newEtag = response.headers?.etag || response.headers?.ETag || null;
-      console.log('Reorder watchlist response:', response.status, 'etag:', newEtag);
-      return { etag: newEtag };
+      const response = await apiClient.post('/api/test-reorder', order);
+      console.log('✅ TEST Reorder response:', response.status, response.data);
+      return { success: true };
     } catch (error) {
       const status = error.response?.status;
-      const currentEtag = error.response?.headers?.etag || error.response?.headers?.ETag || null;
-      console.error('Reorder watchlist error:', status, error.response?.data || error.message, 'currentEtag:', currentEtag);
+      console.error('❌ TEST Reorder error:', status, error.response?.data || error.message);
       
-      // Don't throw authentication errors - just return a failure indicator
       if (status === 403 || status === 401) {
-        console.warn('Authentication issue during reorder, but continuing...');
-        return { error: 'auth_failed', message: 'Authentication issue during reorder' };
-      } else if (status === 412) {
-        const err = new Error('Precondition Failed');
-        err.status = status;
-        err.currentEtag = currentEtag;
-        throw err;
+        throw new Error('Authentication required');
       }
       
-      // For other errors, return a failure indicator instead of throwing
-      return { error: 'reorder_failed', message: error.response?.data?.message || error.message || 'Failed to reorder watchlist' };
+      throw new Error(error.response?.data?.message || error.message || 'Failed to reorder watchlist');
     }
   }
 

@@ -5,8 +5,8 @@ import com.example.backend.dto.MediaBriefDTO;
 import com.example.backend.dto.WatchlistItemDTO;
 import com.example.backend.dto.WatchlistViewDTO;
 import com.example.backend.service.UserMediaService;
-import com.example.backend.service.UserMediaService.PreconditionFailedException;
-import org.springframework.http.HttpHeaders;
+
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,39 +38,48 @@ public class UserMediaController {
 
 
     @GetMapping("/watchlist")
-    public ResponseEntity<List<WatchlistViewDTO>> getWatchlist() {
-
-        var raw = service.listWatchlist();
-        String etag = service.computeWatchlistETag(raw);
-
-        var view = service.listWatchlistView();
-        return ResponseEntity.ok()
-                .header(HttpHeaders.ETAG, etag != null ? etag : "")
-                .body(view);
+    public List<WatchlistViewDTO> getWatchlist() {
+        return service.listWatchlistView();
     }
 
     @PostMapping("/watchlist/{mediaId}")
     public ResponseEntity<Void> addWatchlist(@PathVariable String mediaId) {
-        String etag = service.addToWatchlist(mediaId);
-        return ResponseEntity.ok().header(HttpHeaders.ETAG, etag != null ? etag : "").build();
+        service.addToWatchlist(mediaId);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/watchlist/{mediaId}")
     public ResponseEntity<Void> removeWatchlist(@PathVariable String mediaId) {
-        String etag = service.removeFromWatchlist(mediaId);
-        return ResponseEntity.ok().header(HttpHeaders.ETAG, etag != null ? etag : "").build();
+        service.removeFromWatchlist(mediaId);
+        return ResponseEntity.ok().build();
     }
 
     @PutMapping("/watchlist")
-    public ResponseEntity<Void> reorderWatchlist(@RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
-                                                 @RequestBody List<WatchlistItemDTO> order) {
+    public ResponseEntity<Void> reorderWatchlist(@RequestBody List<String> mediaIds) {
         try {
-            String etag = service.reorderWatchlist(ifMatch, order);
-            return ResponseEntity.ok().header(HttpHeaders.ETAG, etag != null ? etag : "").build();
-        } catch (PreconditionFailedException p) {
-            return ResponseEntity.status(412)
-                    .header(HttpHeaders.ETAG, p.currentETag != null ? p.currentETag : "")
-                    .build();
+            System.out.println("🔄 SIMPLE Reorder request - received " + (mediaIds != null ? mediaIds.size() : 0) + " items");
+            System.out.println("📝 Media IDs: " + (mediaIds != null ? mediaIds.subList(0, Math.min(3, mediaIds.size())) : "null"));
+            
+            service.simpleReorderWatchlist(mediaIds);
+            System.out.println("✅ SIMPLE Reorder completed successfully");
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            System.err.println("❌ SIMPLE Reorder failed: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(500).build();
+        }
+    }
+
+    @PostMapping("/test-reorder")
+    public ResponseEntity<String> testReorder(@RequestBody List<String> mediaIds) {
+        try {
+            System.out.println("🧪 TEST REORDER - NO AUTH - received " + (mediaIds != null ? mediaIds.size() : 0) + " items");
+            service.simpleReorderWatchlist(mediaIds);
+            return ResponseEntity.ok("SUCCESS: Reordered " + (mediaIds != null ? mediaIds.size() : 0) + " items");
+        } catch (Exception e) {
+            System.err.println("❌ TEST REORDER failed: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("ERROR: " + e.getMessage());
         }
     }
 
