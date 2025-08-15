@@ -21,7 +21,7 @@ import { apiService } from '../services/api';
 const FilmDetailsModal = ({ film, open, onClose, onFavorite, onBookmark, isLiked = false, isInWatchlist = false }) => {
   if (!film) return null;
 
-  // Normalize possibly stringified JSON or delimited strings; also support 'emotions' field name
+  
   const normalizeList = (value) => {
     if (Array.isArray(value)) return value;
     if (!value) return [];
@@ -97,9 +97,7 @@ const FilmDetailsModal = ({ film, open, onClose, onFavorite, onBookmark, isLiked
                   </div>
                 </div>
                 
-                <div className="flex space-x-3">
-                  {/* Bookmark button removed */}
-                </div>
+                
               </div>
             </div>
           </div>
@@ -207,7 +205,6 @@ const DiscoveryPage = () => {
     }
   }, [debouncedQuery, page]);
 
-  // Fetch user's likes and watchlist
   useEffect(() => {
     const fetchUserData = async () => {
       try {
@@ -267,12 +264,11 @@ const DiscoveryPage = () => {
       
       if (isLiked) {
         await apiService.removeLike(film.tconst);
-        // Refresh likes from backend to ensure consistency
+        
         const updatedLikes = await apiService.getLikes();
         setLikes(updatedLikes);
       } else {
         await apiService.addLike(film.tconst);
-        // Refresh likes from backend to ensure consistency
         const updatedLikes = await apiService.getLikes();
         setLikes(updatedLikes);
       }
@@ -288,12 +284,12 @@ const DiscoveryPage = () => {
       
       if (isInWatchlist) {
         await apiService.removeFromWatchlist(film.tconst);
-        // Refresh watchlist from backend to ensure consistency
+        
         const updatedWatchlist = await apiService.getWatchlist();
         setWatchlist(updatedWatchlist);
       } else {
         await apiService.addToWatchlist(film.tconst);
-        // Refresh watchlist from backend to ensure consistency
+       
         const updatedWatchlist = await apiService.getWatchlist();
         setWatchlist(updatedWatchlist);
       }
@@ -403,7 +399,7 @@ const DiscoveryPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 mb-8">
               {searchResults
-                .filter(film => film && film.tconst) // Filter out null/undefined films
+                .filter(film => film && film.tconst) 
                 .map((film) => {
                   const isLiked = likes.some(like => like.media.tconst === film.tconst);
                   const isInWatchlist = watchlist.some(item => item.media.tconst === film.tconst);

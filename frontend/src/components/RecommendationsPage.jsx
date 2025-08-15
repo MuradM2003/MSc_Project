@@ -19,7 +19,8 @@ const FilmDetailsModal = ({ film, open, onClose, onFavorite, onBookmark, isLiked
         try {
           const parsed = JSON.parse(trimmed);
             return Array.isArray(parsed) ? parsed : [parsed];
-        } catch (_) { /* ignore parse errors */ }
+        } catch (_) { 
+        }
       }
       return trimmed.split(/[;,]|\s*,\s*/).map(s => s.trim()).filter(Boolean);
     }
@@ -85,7 +86,7 @@ const FilmDetailsModal = ({ film, open, onClose, onFavorite, onBookmark, isLiked
                   </div>
                 </div>
                 
-                {/* Like and Watchlist buttons removed from modal - use FilmCard buttons instead */}
+                
               </div>
             </div>
           </div>
@@ -168,7 +169,7 @@ const RecommendationsPage = () => {
   const { currentEmotion } = useEmotion();
   const { refreshAuth } = useAuth();
   
-  // API state
+  
   const [films, setFilms] = useState([]);
   const [similarTasteFilms, setSimilarTasteFilms] = useState([]);
   const [likes, setLikes] = useState([]);
@@ -179,11 +180,11 @@ const RecommendationsPage = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [totalItems, setTotalItems] = useState(0);
   
-  // UI state
+  
   const [selectedFilm, setSelectedFilm] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   
-  // Filters state
+  
   const GENRES = [
     'Action','Adventure','Animation','Comedy','Crime','Documentary','Drama','Family','Fantasy','History','Horror','Music','Mystery','Romance','Science Fiction','Thriller','TV Movie','War','Western'
   ];
@@ -195,13 +196,13 @@ const RecommendationsPage = () => {
   const [votesRange, setVotesRange] = useState([0, 4000000]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Get emotion from URL query parameter
+  
   const urlEmotion = searchParams.get('emotion');
   
-  // Debug logging
+  
   console.log('RecommendationsPage render - urlEmotion:', urlEmotion, 'currentEmotion:', currentEmotion, 'loading:', loading);
 
-  // Guard: Don't render anything if no emotion is detected and we're not loading
+  
   if (!urlEmotion && !currentEmotion && !loading) {
     console.log('Guard triggered - no emotion detected');
     return (
@@ -222,7 +223,7 @@ const RecommendationsPage = () => {
     );
   }
 
-  // Add custom scrollbar styles
+  
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -248,7 +249,7 @@ const RecommendationsPage = () => {
     };
   }, []);
 
-  // Fetch recommendations from API
+  
   const fetchRecommendations = useCallback(async (page = 1, forceRefresh = false) => {
     if (forceRefresh) {
       setCurrentPage(1);
@@ -274,7 +275,7 @@ const RecommendationsPage = () => {
       setFilms(response);
       setCurrentPage(page);
       
-      // Calculate total pages (backend returns 10 items per page, max 500 total)
+      
       const totalItemsCount = Math.min(500, response.length > 0 ? 500 : 0);
       setTotalItems(totalItemsCount);
       setTotalPages(Math.ceil(totalItemsCount / 10));
@@ -287,7 +288,7 @@ const RecommendationsPage = () => {
         console.log('Authentication error, attempting to refresh auth...');
         try {
           await refreshAuth();
-          // Retry the request after refreshing auth
+          
           const retryResponse = await apiService.getRecommendations(params);
           setFilms(retryResponse);
           setCurrentPage(page);
@@ -311,7 +312,7 @@ const RecommendationsPage = () => {
     }
   }, [selectedGenres, selectedEmotions, yearRange, votesRange, refreshAuth, navigate]);
 
-  // Fetch similar taste recommendations
+
   const fetchSimilarTasteRecommendations = useCallback(async () => {
     try {
       const response = await apiService.getSimilarTasteRecommendations();
@@ -329,7 +330,7 @@ const RecommendationsPage = () => {
     }
   }, []);
 
-  // Fetch user's likes and watchlist
+  
   const fetchUserData = useCallback(async () => {
     try {
       const [likesResponse, watchlistResponse] = await Promise.all([
@@ -345,19 +346,19 @@ const RecommendationsPage = () => {
     }
   }, []);
 
-  // Fetch user data when component mounts
+  
   useEffect(() => {
     fetchUserData();
   }, [fetchUserData]);
 
-  // Fetch similar taste recommendations when component mounts
+  
   useEffect(() => {
     fetchSimilarTasteRecommendations();
   }, [fetchSimilarTasteRecommendations]);
 
-  // Set detected emotion when page loads and fetch recommendations
+  
   useEffect(() => {
-    // Only proceed if there's an emotion from detection page
+    
     if (urlEmotion) {
       console.log('Setting emotion from URL:', urlEmotion);
       setSelectedEmotions([urlEmotion]);
@@ -367,13 +368,13 @@ const RecommendationsPage = () => {
       setSelectedEmotions([currentEmotion.toLowerCase()]);
       setLoading(true);
     } else {
-      // No emotion detected - redirect back to detection page
+      
       console.log('No emotion detected - redirecting to detection page');
       navigate('/emotion-detection');
     }
   }, [urlEmotion, currentEmotion, navigate]);
 
-  // Fetch recommendations when filters change
+  
   useEffect(() => {
     if (selectedEmotions.length > 0 || selectedGenres.length > 0 || yearRange[0] !== CURRENT_YEAR_RANGE[0] || yearRange[1] !== CURRENT_YEAR_RANGE[1] || votesRange[0] !== 0 || votesRange[1] !== 4000000) {
       console.log('Fetching recommendations with filters:', { selectedEmotions, selectedGenres, yearRange, votesRange });
@@ -381,13 +382,13 @@ const RecommendationsPage = () => {
     }
   }, [selectedGenres, selectedEmotions, yearRange, votesRange]);
 
-  // Handle page change
+  
   const handlePageChange = (event, newPage) => {
     setCurrentPage(newPage);
     fetchRecommendations(newPage);
   };
 
-  // Force refresh function
+  
   const handleRefresh = () => {
     fetchRecommendations(1, true);
   };
@@ -398,12 +399,12 @@ const RecommendationsPage = () => {
       
       if (isLiked) {
         await apiService.removeLike(film.tconst);
-        // Refresh likes from backend to ensure consistency
+        
         const updatedLikes = await apiService.getLikes();
         setLikes(updatedLikes);
       } else {
         await apiService.addLike(film.tconst);
-        // Refresh likes from backend to ensure consistency
+        
         const updatedLikes = await apiService.getLikes();
         setLikes(updatedLikes);
       }
@@ -419,12 +420,12 @@ const RecommendationsPage = () => {
       
       if (isInWatchlist) {
         await apiService.removeFromWatchlist(film.tconst);
-        // Refresh watchlist from backend to ensure consistency
+        
         const updatedWatchlist = await apiService.getWatchlist();
         setWatchlist(updatedWatchlist);
       } else {
         await apiService.addToWatchlist(film.tconst);
-        // Refresh watchlist from backend to ensure consistency
+
         const updatedWatchlist = await apiService.getWatchlist();
         setWatchlist(updatedWatchlist);
       }
@@ -444,7 +445,7 @@ const RecommendationsPage = () => {
     setSelectedFilm(null);
   };
 
-  // Filter handlers
+  
   const toggleGenre = (genre) => {
     setSelectedGenres(prev => prev.includes(genre) ? prev.filter(g => g !== genre) : [...prev, genre]);
   };
@@ -469,7 +470,7 @@ const RecommendationsPage = () => {
     setSearchQuery('');
   };
 
-  // Filter films based on search query (client-side filtering for better UX)
+  
   const filteredFilms = useMemo(() => {
     if (!searchQuery.trim()) return films;
     
@@ -500,11 +501,11 @@ const RecommendationsPage = () => {
               Film Recommendations
             </Typography>
             
-            {/* Filters Section */}
+            
             <Fade in timeout={900}>
               <div className="mx-auto max-w-7xl space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                  {/* Search Panel */}
+                  
                   <div className="sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-cyan-900/60 via-cyan-800/50 to-slate-900/60 border border-cyan-500/40 hover:border-cyan-400 transition-colors rounded-xl p-4 shadow-lg shadow-cyan-900/40">
                     <Typography variant="subtitle1" className="text-cyan-300 font-extrabold mb-2 tracking-wide drop-shadow">Search</Typography>
                     <TextField
@@ -543,7 +544,7 @@ const RecommendationsPage = () => {
                       </div>
                     )}
                   </div>
-                  {/* Genres Filter */}
+                  
                   <div className="sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-indigo-900/70 via-indigo-800/60 to-slate-900/60 border border-indigo-500/40 hover:border-indigo-400 transition-colors rounded-xl p-4 shadow-lg shadow-indigo-900/40">
                     <div className="flex items-center justify-between mb-3">
                       <Typography variant="subtitle1" className="text-blue-300 font-extrabold tracking-wide drop-shadow">Genres</Typography>
@@ -568,7 +569,7 @@ const RecommendationsPage = () => {
                       ))}
                     </div>
                   </div>
-                  {/* Emotions Filter */}
+                  
                   <div className="bg-gradient-to-br from-fuchsia-900/60 via-pink-800/50 to-slate-900/60 border border-pink-500/40 hover:border-pink-400 transition-colors rounded-xl p-4 shadow-lg shadow-pink-900/40">
                     <div className="flex items-center justify-between mb-3">
                       <Typography variant="subtitle1" className="text-pink-300 font-extrabold tracking-wide drop-shadow">Emotions</Typography>
@@ -600,7 +601,7 @@ const RecommendationsPage = () => {
                       ))}
                     </div>
                   </div>
-                  {/* Year Range */}
+                  
                   <div className="bg-gradient-to-br from-emerald-900/60 via-emerald-800/50 to-slate-900/60 border border-emerald-500/40 hover:border-emerald-400 transition-colors rounded-xl p-4 shadow-lg shadow-emerald-900/40">
                     <Typography variant="subtitle1" className="text-emerald-300 font-extrabold mb-2 tracking-wide drop-shadow">Years</Typography>
                     <Slider value={yearRange} onChange={handleYearRangeChange} min={CURRENT_YEAR_RANGE[0]} max={CURRENT_YEAR_RANGE[1]} valueLabelDisplay="auto" sx={{color:'#10B981', '& .MuiSlider-thumb':{boxShadow:'0 0 0 6px rgba(16,185,129,0.3)'}, '& .MuiSlider-track':{border:0}}} />
@@ -608,7 +609,7 @@ const RecommendationsPage = () => {
                       <span>{yearRange[0]}</span><span>{yearRange[1]}</span>
                     </div>
                   </div>
-                  {/* Votes Range */}
+                  
                   <div className="bg-gradient-to-br from-amber-900/60 via-amber-800/50 to-slate-900/60 border border-amber-500/40 hover:border-amber-400 transition-colors rounded-xl p-4 shadow-lg shadow-amber-900/40">
                     <Typography variant="subtitle1" className="text-yellow-300 font-extrabold mb-2 tracking-wide drop-shadow">Votes</Typography>
                     <Slider value={votesRange} onChange={handleVotesRangeChange} min={0} max={4000000} step={50000} valueLabelDisplay="auto" sx={{color:'#FBBF24', '& .MuiSlider-thumb':{boxShadow:'0 0 0 6px rgba(251,191,36,0.3)'}, '& .MuiSlider-track':{border:0}}} />
@@ -676,7 +677,7 @@ const RecommendationsPage = () => {
                       </Tooltip>
                     </div>
                     
-                    {/* Selected Filters Display */}
+
                     {(selectedGenres.length > 0 || selectedEmotions.length > 0) && (
                       <div className="flex flex-wrap gap-2 items-center">
                         <Typography variant="caption" className="mr-2 inline-flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-200 bg-slate-800/50 border border-slate-600/40 rounded-full px-2 py-1">
@@ -718,7 +719,7 @@ const RecommendationsPage = () => {
           </Box>
         </Fade>
 
-        {/* Loading State */}
+        
         {loading && (
           <Fade in timeout={300}>
             <div className="text-center py-12 sm:py-16">
@@ -730,7 +731,7 @@ const RecommendationsPage = () => {
           </Fade>
         )}
 
-        {/* Error State */}
+        
         {error && !loading && (
           <Fade in timeout={300}>
             <div className="text-center py-12 sm:py-16">
@@ -749,7 +750,7 @@ const RecommendationsPage = () => {
           </Fade>
         )}
 
-        {/* Similar Taste Recommendations */}
+        
         {!loading && !error && similarTasteFilms.length > 0 && (
           <Fade in timeout={1200}>
             <div className="mb-8 sm:mb-12">
@@ -763,7 +764,7 @@ const RecommendationsPage = () => {
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                 {similarTasteFilms
-                  .filter(film => film && film.tconst) // Filter out null/undefined films
+                  .filter(film => film && film.tconst) 
                   .map((film, index) => {
                     const isLiked = likes.some(like => like.media.tconst === film.tconst);
                     const isInWatchlist = watchlist.some(item => item.media.tconst === film.tconst);
@@ -786,7 +787,7 @@ const RecommendationsPage = () => {
           </Fade>
         )}
 
-        {/* Results */}
+        
         {!loading && !error && (
           <Fade in timeout={1200}>
             <div className="mb-8 sm:mb-12">
@@ -800,7 +801,7 @@ const RecommendationsPage = () => {
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
                 {filteredFilms
-                  .filter(film => film && film.tconst) // Filter out null/undefined films
+                  .filter(film => film && film.tconst) 
                   .map((film, index) => {
                     const isLiked = likes.some(like => like.media.tconst === film.tconst);
                     const isInWatchlist = watchlist.some(item => item.media.tconst === film.tconst);
@@ -828,7 +829,7 @@ const RecommendationsPage = () => {
           </Fade>
         )}
 
-        {/* Pagination */}
+          
         {!loading && !error && totalPages > 1 && (
           <Fade in timeout={1400}>
             <div className="flex justify-center mb-6 sm:mb-8">

@@ -20,12 +20,9 @@ public class AuthController {
     @PostMapping("/google")
     public ResponseEntity<MeResponseDTO> login(@RequestBody GoogleAuthRequestDTO body, HttpServletResponse res) {
         try {
-            System.out.println("Received Google auth request");
             User u = authService.verifyGoogleAndLogin(body.idToken(), res);
-            System.out.println("Google auth successful for user: " + u.getEmail());
             return ResponseEntity.ok(new MeResponseDTO(u.getId(), u.getEmail(), u.getUsername()));
         } catch (Exception e) {
-            System.err.println("Google auth failed: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(500).build();
         }

@@ -28,7 +28,7 @@ const EmotionDetectionPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-black p-8 flex flex-col items-center justify-center">
       <div className="max-w-4xl w-full">
-        {/* Header Section */}
+        
         <div className="text-center mb-16">
           <Typography 
             variant="h1" 
@@ -38,18 +38,17 @@ const EmotionDetectionPage = () => {
           </Typography>
         </div>
 
-        {/* Main Content Grid */}
+        
         <div className="grid grid-cols-1 gap-8 mb-8">
-          {/* Emotion Detector */}
           <EmotionDetector />
         </div>
 
-        {/* Emotion State Display */}
+       
         <div className="mb-8">
           <EmotionStateDisplay />
         </div>
 
-        {/* Action Buttons */}
+        
         <div className="text-center mb-8 space-y-4">
           {currentEmotion && (
             <Button 
@@ -70,7 +69,7 @@ const EmotionDetectionPage = () => {
           </Button>
         </div>
 
-        {/* Footer */}
+       
         <div className="text-center mt-16">
           <Chip 
             label="AI-Powered Emotion Recognition for Film Discovery" 

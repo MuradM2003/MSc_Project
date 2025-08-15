@@ -1,13 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import apiService from '../services/api';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import apiService from "../services/api";
 
 const AuthContext = createContext();
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };
@@ -37,20 +37,20 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = async (idToken) => {
-    try {
+      try {
       setLoading(true);
       setError(null);
-      console.log('Starting login process with token:', idToken.substring(0, 20) + '...');
-      
+       
+
       const userData = await apiService.googleAuth(idToken);
-      console.log('Login successful, user data:', userData);
-      setUser(userData);
       
-      navigate('/emotion-detection');
+      setUser(userData);
+
+      navigate("/emotion-detection");
       return userData;
     } catch (err) {
-      console.error('Login error:', err);
-      setError(err.message || 'Login failed');
+      
+      setError(err.message || "Login failed");
       throw err;
     } finally {
       setLoading(false);
@@ -63,12 +63,12 @@ export const AuthProvider = ({ children }) => {
       await apiService.logout();
       setUser(null);
       setError(null);
-      navigate('/');
+      navigate("/");
     } catch (err) {
-      console.error('Logout error:', err);
+      
       setUser(null);
       setError(null);
-      navigate('/');
+      navigate("/");
     } finally {
       setLoading(false);
     }
@@ -86,9 +86,9 @@ export const AuthProvider = ({ children }) => {
       setError(null);
       return userData;
     } catch (err) {
-      console.error('Refresh auth error:', err);
+      
       setUser(null);
-      setError(err.message || 'Authentication refresh failed');
+      setError(err.message || "Authentication refresh failed");
       throw err;
     } finally {
       setLoading(false);
@@ -106,9 +106,5 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!user,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -2,7 +2,7 @@ import { Card, CardContent, CardMedia, Typography, Chip, Box, Rating, IconButton
 import { Favorite, Bookmark, Info } from '@mui/icons-material';
 
 const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInWatchlist = false, hideActions = false }) => {
-  // Add null check for film
+ 
   if (!film) {
     return (
       <Card className="h-full w-full bg-gradient-to-br from-gray-900 via-gray-800 to-black border border-gray-700 overflow-hidden">
@@ -25,36 +25,35 @@ const FilmCard = ({ film, onFavorite, onBookmark, onInfo, isLiked = false, isInW
     plotSummary,
     posterUrl,
     predictedEmotions,
-    emotions // some endpoints (e.g., similar taste) return 'emotions'
+    emotions  
   } = film;
 
-  // Add fallback values for required fields
+  
   const safeTitle = primaryTitle || 'Unknown Title';
   const safeYear = year || 'N/A';
   const safeTitleType = titleType || 'Unknown';
 
-  // Helper to normalize a potentially JSON-string or CSV list into an array
+  
   const normalizeList = (value) => {
     if (Array.isArray(value)) return value;
     if (!value) return [];
     if (typeof value === 'string') {
       const trimmed = value.trim();
-      // Try JSON parse first
+      
       if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
         try {
           const parsed = JSON.parse(trimmed);
           return Array.isArray(parsed) ? parsed : [parsed];
         } catch (_) {
-          // fall through to split
         }
       }
-      // Fallback: split by comma / pipe / semicolon
+      
       return trimmed.split(/[;,]|\s*,\s*/).map(s => s.trim()).filter(Boolean);
     }
     return [];
   };
 
-  const genreList = normalizeList(genres).slice(0, 10); // limit for safety
+  const genreList = normalizeList(genres).slice(0, 10); 
   const emotionList = normalizeList(predictedEmotions || emotions).slice(0, 10);
 
   const getEmotionColor = (emotion) => {

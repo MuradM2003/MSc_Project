@@ -18,7 +18,8 @@ const FilmDetailsModal = ({ film, open, onClose }) => {
         try {
           const parsed = JSON.parse(trimmed);
           return Array.isArray(parsed) ? parsed : [parsed];
-        } catch (_) {/* ignore */}
+        } catch (_) {
+        }
       }
       return trimmed.split(/[;,]|\s*,\s*/).map(s => s.trim()).filter(Boolean);
     }
@@ -175,10 +176,8 @@ const LikesPage = () => {
     
     try {
       const response = await apiService.getLikes();
-      console.log('Fetched likes response:', response);
       setLikes(response);
     } catch (err) {
-      console.error('Error fetching likes:', err);
       
       if (err.message === 'Authentication required') {
         try {
@@ -209,7 +208,6 @@ const LikesPage = () => {
       await apiService.removeLike(mediaId);
       setLikes(prev => prev.filter(like => like.media.tconst !== mediaId));
     } catch (err) {
-      console.error('Error removing like:', err);
       setError('Failed to remove like');
     }
   };
@@ -329,7 +327,7 @@ const LikesPage = () => {
           <Fade in timeout={1200}>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
               {likes
-                .filter(like => like && like.media && like.media.tconst) // Filter out invalid likes
+                .filter(like => like && like.media && like.media.tconst) 
                 .map((like, index) => (
                 <div key={like.media.tconst} className="w-full h-full group">
                   <div className="relative">

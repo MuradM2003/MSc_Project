@@ -32,7 +32,7 @@ const EmotionDetector = () => {
     'joy', 'sadness', 'anger', 'fear', 'disgust', 'surprise', 'trust', 'anticipation'
   ]
 
-  // Map face-api.js emotions to Plutchik's 8 emotions
+
   const mapToPlutchikEmotion = (faceApiEmotion) => {
     const emotionMapping = {
       'happy': 'joy',
@@ -41,16 +41,14 @@ const EmotionDetector = () => {
       'fearful': 'fear',
       'disgusted': 'disgust',
       'surprised': 'surprise',
-      // Note: neutral is not mapped - we'll handle it separately
     }
-    return emotionMapping[faceApiEmotion] || null // Return null for unmapped emotions
+    return emotionMapping[faceApiEmotion] || null 
   }
 
-  // Load face-api models on component mount
+  
   useEffect(() => {
     const loadModels = async () => {
       try {
-        console.log('Loading face-api models...')
         setError('')
         const MODEL_URL = '/models'
         
@@ -59,12 +57,9 @@ const EmotionDetector = () => {
           faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
         ])
         
-        console.log('Models loaded successfully!')
         setModelsLoaded(true)
         
-        // Don't set default emotion - let user start detection or use override
       } catch (err) {
-        console.error('Failed to load models:', err)
         setError(`Failed to load AI models: ${err.message}`)
       }
     }
@@ -75,8 +70,7 @@ const EmotionDetector = () => {
   const startVideo = async () => {
     try {
       setError('')
-      console.log('Starting webcam...')
-      
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { 
           width: { ideal: 640 }, 
@@ -88,34 +82,30 @@ const EmotionDetector = () => {
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         videoRef.current.onloadeddata = () => {
-          console.log('Video loaded, starting detection')
           setIsStreaming(true)
           startDetection()
         }
       }
     } catch (err) {
-      console.error('Webcam error:', err)
       setError(`Webcam error: ${err.message}`)
     }
   }
 
   const stopVideo = () => {
-    console.log('Stopping webcam...')
     
-    // Stop video stream
     if (videoRef.current && videoRef.current.srcObject) {
       const tracks = videoRef.current.srcObject.getTracks()
       tracks.forEach(track => track.stop())
       videoRef.current.srcObject = null
     }
     
-    // Stop detection
+   
     if (intervalRef.current) {
       clearInterval(intervalRef.current)
       intervalRef.current = null
     }
     
-    // Clear canvas
+   
     if (canvasRef.current) {
       const ctx = canvasRef.current.getContext('2d')
       ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height)
@@ -124,7 +114,7 @@ const EmotionDetector = () => {
     setIsStreaming(false)
     setDetectionActive(false)
     setNeutralDetected(false)
-    // Keep detectedEmotion and currentEmotion - don't clear them
+    
     setError('')
   }
 
@@ -132,8 +122,7 @@ const EmotionDetector = () => {
     if (!modelsLoaded || !videoRef.current) return
     
     setDetectionActive(true)
-    console.log('Starting emotion detection...')
-    
+
     const detectEmotions = async () => {
       try {
         const video = videoRef.current
@@ -141,32 +130,32 @@ const EmotionDetector = () => {
         
         if (!video || !canvas) return
         
-        // Set canvas size to match video
+      
         canvas.width = video.videoWidth
         canvas.height = video.videoHeight
         
         const ctx = canvas.getContext('2d')
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         
-        // Detect faces with expressions
+        
         const detections = await faceapi
           .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
           .withFaceExpressions()
         
         if (detections && detections.length > 0) {
-          // Draw detections on canvas
+          
           const resizedDetections = faceapi.resizeResults(detections, {
             width: canvas.width,
             height: canvas.height
           })
           
-          // Draw face box
+          
           faceapi.draw.drawDetections(canvas, resizedDetections)
           
-          // Get the first face's emotions
+          
           const expressions = detections[0].expressions
           
-          // Find emotion with highest confidence
+         
           let maxEmotion = ''
           let maxConfidence = 0
           
@@ -177,20 +166,19 @@ const EmotionDetector = () => {
             }
           })
           
-          if (maxConfidence > 0.3) { // Only show if confidence is reasonable
-            // Check if it's neutral emotion
+          if (maxConfidence > 0.3) { 
             if (maxEmotion === 'neutral') {
               setNeutralDetected(true)
-              // Don't update the detected emotion, keep the previous one
+              
             } else {
-              // Map to Plutchik emotion
+             
               const plutchikEmotion = mapToPlutchikEmotion(maxEmotion)
               if (plutchikEmotion) {
                 setDetectedEmotion(plutchikEmotion)
                 updateEmotion(plutchikEmotion)
                 setNeutralDetected(false)
               } else {
-                // Unknown emotion detected
+                
                 setNeutralDetected(true)
               }
             }
@@ -198,7 +186,7 @@ const EmotionDetector = () => {
             setNeutralDetected(false)
           }
           
-          // Draw emotion labels (show original + mapped)
+          
           const box = resizedDetections[0].detection.box
           ctx.fillStyle = '#00ff00'
           ctx.font = '16px Arial'
@@ -211,10 +199,9 @@ const EmotionDetector = () => {
                         box.x, box.y - 10)
           }
         } else {
-          // No face detected - reset neutral detection state
+      
           setNeutralDetected(false)
-          // Don't clear the last emotion, just don't update it
-          // The UI will show "No face detected" but keep the last detected emotion
+          
         }
         
       } catch (err) {
@@ -222,7 +209,7 @@ const EmotionDetector = () => {
       }
     }
     
-    // Run detection every 200ms
+    
     intervalRef.current = setInterval(detectEmotions, 200)
   }
 
@@ -234,7 +221,7 @@ const EmotionDetector = () => {
     }
   }
 
-  // Cleanup on unmount
+  
   useEffect(() => {
     return () => {
       stopVideo()
