@@ -18,6 +18,7 @@ This full-stack application leverages facial emotion recognition technology to a
 
 ### Intelligent Recommendations
 - **Emotion-Based Filtering**: Matches movies to detected emotional states
+- **Collaborative Filtering**: User-based recommendations based on similar taste patterns
 - **Advanced Search Capabilities**: Filter by genres, release years, popularity, and mood
 - **Large Dataset**: 47,911 movies and TV shows from the last 26 years
 - **Randomized Results**: Prevents recommendation fatigue with shuffled results
@@ -72,8 +73,11 @@ This full-stack application leverages facial emotion recognition technology to a
 1. **Emotion Detection**: Face-API.js analyzes user's facial expressions
 2. **Emotion Processing**: Frontend maps detected emotions to Plutchik's model
 3. **API Request**: Emotion data sent to Spring Boot backend
-4. **Database Query**: Filtered recommendations retrieved from MySQL
-5. **Response**: Personalized movie list returned to user
+4. **Recommendation Engine**: Multiple algorithms applied:
+   - Content-based filtering using emotion and genre matching
+   - Collaborative filtering based on user similarity patterns
+5. **Database Query**: Filtered recommendations retrieved from MySQL
+6. **Response**: Personalized movie list returned to user
 
 ## Installation & Setup
 
@@ -152,6 +156,7 @@ This full-stack application leverages facial emotion recognition technology to a
 ### Recommendations
 - `GET /api/recommendations` - Get filtered recommendations
   - Query parameters: `moods`, `genres`, `years`, `minVotes`, `maxVotes`, `page`
+- `GET /api/user-media/similar` - Get collaborative filtering recommendations
 
 ### User Media Management
 - `GET /api/user-media/watchlist` - Get user's watchlist
@@ -162,7 +167,7 @@ This full-stack application leverages facial emotion recognition technology to a
 - `DELETE /api/user-media/likes/{mediaId}` - Unlike a movie
 
 ### Media Discovery
-- `GET /api/media/discover` - Browse all media with filters
+- `GET /api/media/search` - Browse all media with filters
 
 ## Database Schema
 
@@ -217,15 +222,17 @@ JWT_SECRET=your_jwt_secret
 ## Future Enhancements
 
 - **Advanced ML Models**: Improve emotion detection accuracy
+- **Enhanced Collaborative Filtering**: Matrix factorization and deep learning approaches
 - **Social Features**: Share recommendations with friends
 - **Streaming Integration**: Direct links to Netflix, Hulu, etc.
 - **Mobile App**: React Native implementation
 - **Voice Commands**: Audio-based emotion detection
-- **Collaborative Filtering**: User-based recommendations
+- **Hybrid Recommendations**: Combine multiple recommendation algorithms
 
 ## Academic Context
 
-This project was developed as the dissertation project for **COMP6200 (MSc Dissertation)** course. It demonstrates the integration of multiple advanced technologies and research areas including:
+This project was developed as the dissertation project for **COMP6200 (MSc Dissertation)** course. 
+It demonstrates the integration of multiple advanced technologies and research areas including:
 
 - Full-stack web development with modern frameworks
 - Real-time emotion detection and facial recognition
