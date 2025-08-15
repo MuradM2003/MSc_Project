@@ -4,6 +4,7 @@ import com.example.backend.model.Watchlist;
 import com.example.backend.model.WatchlistId;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -18,5 +19,5 @@ public interface WatchlistRepository extends JpaRepository<Watchlist, WatchlistI
            where w.id.userId = :userId
            order by w.position asc
            """)
-    List<Watchlist> findWithMediaByUserIdOrderByPositionAsc(Long userId);
+    List<Watchlist> findWithMediaByUserIdOrderByPositionAsc(@Param("userId") Long userId);
 }

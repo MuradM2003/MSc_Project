@@ -2,7 +2,6 @@ package com.example.backend.controller;
 
 import com.example.backend.dto.LikeViewDTO;
 import com.example.backend.dto.MediaBriefDTO;
-import com.example.backend.dto.WatchlistItemDTO;
 import com.example.backend.dto.WatchlistViewDTO;
 import com.example.backend.service.UserMediaService;
 
@@ -20,13 +19,13 @@ public class UserMediaController {
     public UserMediaController(UserMediaService service) { this.service = service; }
 
     @PostMapping("/likes/{mediaId}")
-    public ResponseEntity<Void> like(@PathVariable String mediaId) {
+    public ResponseEntity<Void> like(@PathVariable("mediaId") String mediaId) {
         service.like(mediaId);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/likes/{mediaId}")
-    public ResponseEntity<Void> unlike(@PathVariable String mediaId) {
+    public ResponseEntity<Void> unlike(@PathVariable("mediaId") String mediaId) {
         service.unlike(mediaId);
         return ResponseEntity.ok().build();
     }
@@ -43,13 +42,13 @@ public class UserMediaController {
     }
 
     @PostMapping("/watchlist/{mediaId}")
-    public ResponseEntity<Void> addWatchlist(@PathVariable String mediaId) {
+    public ResponseEntity<Void> addWatchlist(@PathVariable("mediaId") String mediaId) {
         service.addToWatchlist(mediaId);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/watchlist/{mediaId}")
-    public ResponseEntity<Void> removeWatchlist(@PathVariable String mediaId) {
+    public ResponseEntity<Void> removeWatchlist(@PathVariable("mediaId") String mediaId) {
         service.removeFromWatchlist(mediaId);
         return ResponseEntity.ok().build();
     }

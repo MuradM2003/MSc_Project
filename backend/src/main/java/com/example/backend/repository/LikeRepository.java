@@ -13,7 +13,7 @@ public interface LikeRepository extends JpaRepository<Like, LikeId> {
     List<Like> findByIdUserId(Long userId);
 
     @Query("select l from Like l join fetch l.media where l.id.userId = :userId")
-    List<Like> findWithMediaByUserId(Long userId);
+    List<Like> findWithMediaByUserId(@Param("userId") Long userId);
 
     @Query(value = """
         SELECT m.* 
