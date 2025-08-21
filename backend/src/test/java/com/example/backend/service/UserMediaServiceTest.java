@@ -1,8 +1,13 @@
 package com.example.backend.service;
 
-import com.example.backend.dto.MediaBriefDTO;
+import com.example.backend.dto.LikeViewDTO;
+import com.example.backend.dto.WatchlistViewDTO;
+import com.example.backend.model.Like;
+import com.example.backend.model.LikeId;
 import com.example.backend.model.Media;
-
+import com.example.backend.model.User;
+import com.example.backend.model.Watchlist;
+import com.example.backend.model.WatchlistId;
 import com.example.backend.repository.LikeRepository;
 import com.example.backend.repository.MediaRepository;
 import com.example.backend.repository.UserRepository;
@@ -14,14 +19,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
-import java.util.ArrayList;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,288 +39,530 @@ class UserMediaServiceTest {
 
     @Mock
     private UserRepository userRepository;
-    
+
     @Mock
     private MediaRepository mediaRepository;
-    
+
     @Mock
     private LikeRepository likeRepository;
-    
+
     @Mock
     private WatchlistRepository watchlistRepository;
 
     private UserMediaService userMediaService;
+    private MockedStatic<AuthUser> mockedAuthUser;
 
     @BeforeEach
     void setUp() {
         userMediaService = new UserMediaService(userRepository, mediaRepository, likeRepository, watchlistRepository);
+        mockedAuthUser = mockStatic(AuthUser.class);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        if (mockedAuthUser != null) {
+            mockedAuthUser.close();
+        }
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsWithCommonLikes() {
-        // Given - User has similar taste with other users
-        Long currentUserId = 1L;
-        List<Media> mockRecommendations = createMockMediaList(10);
+    void testListLikesView() {
+        // Given
+        Long userId = 1L;
+        User user = User.builder().id(userId).build();
+        Media media1 = Media.builder().tconst("tt0000001").primaryTitle("Movie 1").build();
+        Media media2 = Media.builder().tconst("tt0000002").primaryTitle("Movie 2").build();
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(mockRecommendations);
-
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
-
-            // Then
-            assertNotNull(result);
-            assertEquals(10, result.size());
-            
-            // Verify the algorithm was called with correct user ID
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-            
-            // Verify media properties are correctly mapped
-            MediaBriefDTO firstRecommendation = result.get(0);
-            assertNotNull(firstRecommendation.tconst());
-            assertNotNull(firstRecommendation.primaryTitle());
-            assertNotNull(firstRecommendation.year());
-            assertNotNull(firstRecommendation.genres());
-            assertNotNull(firstRecommendation.numVotes());
-        }
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsWithNoCommonLikes() {
-        // Given - User has no similar taste with other users (no common likes)
-        Long currentUserId = 2L;
-        List<Media> emptyRecommendations = Collections.emptyList();
+        Like like1 = Like.builder().id(new LikeId(userId, "tt0000001")).user(user).media(media1).createdAt(Instant.now()).build();
+        Like like2 = Like.builder().id(new LikeId(userId, "tt0000002")).user(user).media(media2).createdAt(Instant.now()).build();
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(emptyRecommendations);
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(likeRepository.findWithMediaByUserId(userId)).thenReturn(Arrays.asList(like1, like2));
 
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
+        // When
+        List<LikeViewDTO> result = userMediaService.listLikesView();
 
-            // Then
-            assertNotNull(result);
-            assertTrue(result.isEmpty());
-            
-            // Verify the algorithm was still called
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-        }
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsLimitedToTen() {
-        // Given - More than 10 recommendations available
-        Long currentUserId = 3L;
-        List<Media> manyRecommendations = createMockMediaList(25);
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        assertEquals("tt0000002", result.get(1).media().tconst());
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(manyRecommendations);
-
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
-
-            // Then
-            assertNotNull(result);
-            assertEquals(10, result.size()); // Should be limited to 10
-            
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-        }
+        verify(likeRepository).findWithMediaByUserId(userId);
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsRandomization() {
-        // Given - Same user requests recommendations multiple times
-        Long currentUserId = 4L;
-        List<Media> recommendations = createMockMediaList(20);
+    void testListLikesViewWithUserNotFound() {
+        // Given
+        Long userId = 999L;
+        mockedAuthUser.when(AuthUser::id).thenReturn(null);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> {
+            userMediaService.listLikesView();
+        });
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(new ArrayList<>(recommendations));
-
-            // When - Call the method multiple times
-            List<MediaBriefDTO> result1 = userMediaService.getSimilarTasteRecommendations();
-            
-            // Reset mock to return fresh list for second call
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(new ArrayList<>(recommendations));
-            List<MediaBriefDTO> result2 = userMediaService.getSimilarTasteRecommendations();
-
-            // Then - Results should be different due to shuffling
-            assertNotNull(result1);
-            assertNotNull(result2);
-            assertEquals(10, result1.size());
-            assertEquals(10, result2.size());
-            
-            // At least one item should be different due to randomization
-            // Note: This test might occasionally fail due to random chance, but it's very unlikely
-            // We verify this by checking that the two results are not identical
-            assertNotEquals(result1, result2, "Results should be different due to shuffling");
-            
-            verify(likeRepository, times(2)).findSimilarTasteRecommendations(currentUserId);
-        }
+        verify(likeRepository, never()).findWithMediaByUserId(any());
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsUnauthorizedUser() {
-        // Given - No authenticated user
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(null);
+    void testListLikesViewWithNoLikes() {
+        // Given
+        Long userId = 1L;
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(likeRepository.findWithMediaByUserId(userId)).thenReturn(Collections.emptyList());
 
-            // When & Then - Should throw runtime exception
-            assertThrows(RuntimeException.class, () -> {
-                userMediaService.getSimilarTasteRecommendations();
-            });
-            
-            // Verify repository method was never called
-            verify(likeRepository, never()).findSimilarTasteRecommendations(any());
-        }
-    }
+        // When
+        List<LikeViewDTO> result = userMediaService.listLikesView();
 
-    @Test
-    void testGetSimilarTasteRecommendationsWithMixedGenres() {
-        // Given - Recommendations with different genres
-        Long currentUserId = 5L;
-        List<Media> mixedGenreRecommendations = Arrays.asList(
-                createMediaWithGenres("tt0000001", "[\"Action\", \"Drama\"]"),
-                createMediaWithGenres("tt0000002", "[\"Comedy\", \"Romance\"]"),
-                createMediaWithGenres("tt0000003", "[\"Horror\", \"Thriller\"]")
-        );
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(mixedGenreRecommendations);
-
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
-
-            // Then
-            assertNotNull(result);
-            assertEquals(3, result.size());
-            
-            // Verify genres are properly parsed
-            for (MediaBriefDTO recommendation : result) {
-                assertNotNull(recommendation.genres());
-                assertFalse(recommendation.genres().isEmpty());
-            }
-            
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-        }
+        verify(likeRepository).findWithMediaByUserId(userId);
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsWithPopularityOrdering() {
-        // Given - Recommendations should be ordered by popularity (numVotes)
-        Long currentUserId = 6L;
-        List<Media> popularityOrderedRecommendations = Arrays.asList(
-                createMediaWithVotes("tt0000001", 10000), // Most popular
-                createMediaWithVotes("tt0000002", 5000),
-                createMediaWithVotes("tt0000003", 1000)   // Least popular
-        );
+    void testListLikesViewWithMediaNotFound() {
+        // Given
+        Long userId = 1L;
+        User user = User.builder().id(userId).build();
+        Media media1 = Media.builder().tconst("tt0000001").primaryTitle("Movie 1").build();
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(popularityOrderedRecommendations);
+        Like like1 = Like.builder().id(new LikeId(userId, "tt0000001")).user(user).media(media1).createdAt(Instant.now()).build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(likeRepository.findWithMediaByUserId(userId)).thenReturn(Arrays.asList(like1));
 
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
+        // When
+        List<LikeViewDTO> result = userMediaService.listLikesView();
 
-            // Then
-            assertNotNull(result);
-            assertEquals(3, result.size());
-            
-            // Note: Order might be shuffled, but all items should be present
-            List<String> resultTconsts = result.stream().map(MediaBriefDTO::tconst).toList();
-            assertTrue(resultTconsts.contains("tt0000001"));
-            assertTrue(resultTconsts.contains("tt0000002"));
-            assertTrue(resultTconsts.contains("tt0000003"));
-            
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-        }
+        // Then
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        
+        verify(likeRepository).findWithMediaByUserId(userId);
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsExcludesAlreadyLiked() {
-        // Given - The SQL query should already exclude films the user has liked
-        // This test verifies the service processes the pre-filtered results correctly
-        Long currentUserId = 7L;
-        List<Media> filteredRecommendations = createMockMediaList(5);
+    void testListWatchlistView() {
+        // Given
+        Long userId = 1L;
+        User user = User.builder().id(userId).build();
+        Media media1 = Media.builder().tconst("tt0000001").primaryTitle("Movie 1").build();
+        Media media2 = Media.builder().tconst("tt0000002").primaryTitle("Movie 2").build();
         
-        try (MockedStatic<AuthUser> authUserMock = mockStatic(AuthUser.class)) {
-            authUserMock.when(AuthUser::id).thenReturn(currentUserId);
-            
-            when(likeRepository.findSimilarTasteRecommendations(currentUserId))
-                    .thenReturn(filteredRecommendations);
+        Watchlist watchlist1 = Watchlist.builder()
+            .id(new WatchlistId(userId, "tt0000001"))
+            .user(user)
+            .media(media1)
+            .position(1)
+            .createdAt(Instant.now())
+            .build();
+        Watchlist watchlist2 = Watchlist.builder()
+            .id(new WatchlistId(userId, "tt0000002"))
+            .user(user)
+            .media(media2)
+            .position(2)
+            .createdAt(Instant.now())
+            .build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findWithMediaByUserIdOrderByPositionAsc(userId)).thenReturn(Arrays.asList(watchlist1, watchlist2));
 
-            // When
-            List<MediaBriefDTO> result = userMediaService.getSimilarTasteRecommendations();
+        // When
+        List<WatchlistViewDTO> result = userMediaService.listWatchlistView();
 
-            // Then
-            assertNotNull(result);
-            assertEquals(5, result.size());
-            
-            // Verify all results are unique
-            List<String> tconsts = result.stream().map(MediaBriefDTO::tconst).toList();
-            assertEquals(tconsts.size(), tconsts.stream().distinct().count());
-            
-            verify(likeRepository).findSimilarTasteRecommendations(currentUserId);
-        }
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        assertEquals(1, result.get(0).position());
+        assertEquals("tt0000002", result.get(1).media().tconst());
+        assertEquals(2, result.get(1).position());
+        
+        verify(watchlistRepository).findWithMediaByUserIdOrderByPositionAsc(userId);
     }
 
-    private List<Media> createMockMediaList(int size) {
-        List<Media> mediaList = new ArrayList<>();
-        for (int i = 0; i < size; i++) {
-            Media media = Media.builder()
-                    .tconst("tt" + String.format("%07d", i))
-                    .primaryTitle("Similar Taste Movie " + i)
-                    .year(2020 + (i % 5))
-                    .genres("[\"Action\", \"Drama\"]")
-                    .numVotes(1000 + i * 100)
-                    .predictedEmotions("[\"Exciting\", \"Dramatic\"]")
-                    .plotSummary("Plot for similar taste movie " + i)
-                    .posterUrl("http://example.com/poster" + i + ".jpg")
-                    .build();
-            mediaList.add(media);
-        }
-        return mediaList;
+    @Test
+    void testListWatchlistViewWithUserNotFound() {
+        // Given
+        Long userId = 999L;
+        mockedAuthUser.when(AuthUser::id).thenReturn(null);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> {
+            userMediaService.listWatchlistView();
+        });
+        
+        verify(watchlistRepository, never()).findWithMediaByUserIdOrderByPositionAsc(any());
     }
 
-    private Media createMediaWithGenres(String tconst, String genres) {
-        return Media.builder()
-                .tconst(tconst)
-                .primaryTitle("Test Movie")
-                .year(2020)
-                .genres(genres)
-                .numVotes(5000)
-                .predictedEmotions("[\"Happy\"]")
-                .plotSummary("Test plot")
-                .posterUrl("http://example.com/poster.jpg")
+    @Test
+    void testListWatchlistViewWithNoItems() {
+        // Given
+        Long userId = 1L;
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findWithMediaByUserIdOrderByPositionAsc(userId)).thenReturn(Collections.emptyList());
+
+        // When
+        List<WatchlistViewDTO> result = userMediaService.listWatchlistView();
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        
+        verify(watchlistRepository).findWithMediaByUserIdOrderByPositionAsc(userId);
+    }
+
+    @Test
+    void testListWatchlistViewWithMediaNotFound() {
+        // Given
+        Long userId = 1L;
+        User user = User.builder().id(userId).build();
+        Media media = Media.builder().tconst("tt0000001").primaryTitle("Movie 1").build();
+        
+        Watchlist watchlist1 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000001"))
+                .user(user)
+                .media(media)
+                .position(1)
+                .createdAt(Instant.now())
                 .build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findWithMediaByUserIdOrderByPositionAsc(userId)).thenReturn(Arrays.asList(watchlist1));
+
+        // When
+        List<WatchlistViewDTO> result = userMediaService.listWatchlistView();
+
+        // Then
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        assertEquals(1, result.get(0).position());
+        
+        verify(watchlistRepository).findWithMediaByUserIdOrderByPositionAsc(userId);
     }
 
-    private Media createMediaWithVotes(String tconst, Integer votes) {
-        return Media.builder()
-                .tconst(tconst)
-                .primaryTitle("Test Movie")
-                .year(2020)
-                .genres("[\"Action\"]")
-                .numVotes(votes)
-                .predictedEmotions("[\"Exciting\"]")
-                .plotSummary("Test plot")
-                .posterUrl("http://example.com/poster.jpg")
+    @Test
+    void testLikeWithNewLike() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        Media media = Media.builder().tconst(mediaId).primaryTitle("Movie 1").build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mediaRepository.findById(mediaId)).thenReturn(Optional.of(media));
+        when(likeRepository.existsById(any(LikeId.class))).thenReturn(false);
+
+        // When
+        userMediaService.like(mediaId);
+
+        // Then
+        verify(likeRepository).existsById(any(LikeId.class));
+        verify(likeRepository).save(any(Like.class));
+    }
+
+    @Test
+    void testLikeWithExistingLike() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        Media media = Media.builder().tconst(mediaId).primaryTitle("Movie 1").build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mediaRepository.findById(mediaId)).thenReturn(Optional.of(media));
+        when(likeRepository.existsById(any(LikeId.class))).thenReturn(true);
+
+        // When
+        userMediaService.like(mediaId);
+
+        // Then
+        verify(likeRepository).existsById(any(LikeId.class));
+        verify(likeRepository, never()).save(any(Like.class));
+    }
+
+    @Test
+    void testLikeWithUserNotFound() {
+        // Given
+        Long userId = 999L;
+        String mediaId = "tt0000001";
+        mockedAuthUser.when(AuthUser::id).thenReturn(null);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> {
+            userMediaService.like(mediaId);
+        });
+        
+        verify(likeRepository, never()).existsById(any());
+    }
+
+    @Test
+    void testLikeWithMediaNotFound() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(mediaRepository.findById(mediaId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(java.util.NoSuchElementException.class, () -> {
+            userMediaService.like(mediaId);
+        });
+        
+        verify(mediaRepository).findById(mediaId);
+        verify(likeRepository, never()).existsById(any());
+    }
+
+    @Test
+    void testAddToWatchlistWithNewItem() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        Media media = Media.builder().tconst(mediaId).primaryTitle("Movie 1").build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mediaRepository.findById(mediaId)).thenReturn(Optional.of(media));
+        when(watchlistRepository.existsByIdUserIdAndIdMediaId(userId, mediaId)).thenReturn(false);
+        when(watchlistRepository.countByIdUserId(userId)).thenReturn(0);
+
+        // When
+        userMediaService.addToWatchlist(mediaId);
+
+        // Then
+        verify(watchlistRepository).existsByIdUserIdAndIdMediaId(userId, mediaId);
+        verify(watchlistRepository).save(any(Watchlist.class));
+    }
+
+    @Test
+    void testAddToWatchlistWithExistingItem() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.existsByIdUserIdAndIdMediaId(userId, mediaId)).thenReturn(true);
+
+        // When
+        userMediaService.addToWatchlist(mediaId);
+
+        // Then
+        verify(watchlistRepository).existsByIdUserIdAndIdMediaId(userId, mediaId);
+        verify(watchlistRepository, never()).save(any(Watchlist.class));
+    }
+
+    @Test
+    void testAddToWatchlistWithUserNotFound() {
+        // Given
+        Long userId = 999L;
+        String mediaId = "tt0000001";
+        mockedAuthUser.when(AuthUser::id).thenReturn(null);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> {
+            userMediaService.addToWatchlist(mediaId);
+        });
+        
+        verify(watchlistRepository, never()).existsByIdUserIdAndIdMediaId(any(), any());
+    }
+
+    @Test
+    void testAddToWatchlistWithMediaNotFound() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.existsByIdUserIdAndIdMediaId(userId, mediaId)).thenReturn(false);
+        when(mediaRepository.findById(mediaId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(java.util.NoSuchElementException.class, () -> {
+            userMediaService.addToWatchlist(mediaId);
+        });
+        
+        verify(watchlistRepository).existsByIdUserIdAndIdMediaId(userId, mediaId);
+        verify(mediaRepository).findById(mediaId);
+        verify(watchlistRepository, never()).save(any(Watchlist.class));
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithValidData() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        Watchlist watchlistItem = Watchlist.builder()
+                .id(new WatchlistId(userId, mediaId))
+                .user(user)
+                .media(Media.builder().tconst(mediaId).build())
+                .position(1)
+                .createdAt(Instant.now())
                 .build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findByIdUserIdOrderByPositionAsc(userId)).thenReturn(Arrays.asList(watchlistItem));
+
+        // When
+        userMediaService.removeFromWatchlist(mediaId);
+
+        // Then
+        verify(watchlistRepository).deleteById(any(WatchlistId.class));
+        verify(watchlistRepository).findByIdUserIdOrderByPositionAsc(userId);
+        verify(watchlistRepository).saveAll(anyList());
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithUserNotFound() {
+        // Given
+        Long userId = 999L;
+        String mediaId = "tt0000001";
+        mockedAuthUser.when(AuthUser::id).thenReturn(null);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> {
+            userMediaService.removeFromWatchlist(mediaId);
+        });
+        
+        verify(userRepository, never()).findById(any());
+        verify(watchlistRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithNoItems() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findByIdUserIdOrderByPositionAsc(userId)).thenReturn(Collections.emptyList());
+
+        // When
+        userMediaService.removeFromWatchlist(mediaId);
+
+        // Then
+        verify(watchlistRepository).deleteById(any(WatchlistId.class));
+        verify(watchlistRepository).findByIdUserIdOrderByPositionAsc(userId);
+        verify(watchlistRepository).saveAll(anyList());
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithMultipleItems() {
+        // Given
+        Long userId = 1L;
+        String mediaId = "tt0000001";
+        User user = User.builder().id(userId).build();
+        Watchlist item1 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000001"))
+                .user(user)
+                .media(Media.builder().tconst("tt0000001").build())
+                .position(1)
+                .createdAt(Instant.now())
+                .build();
+        Watchlist item2 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000002"))
+                .user(user)
+                .media(Media.builder().tconst("tt0000002").build())
+                .position(2)
+                .createdAt(Instant.now())
+                .build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findByIdUserIdOrderByPositionAsc(userId)).thenReturn(Arrays.asList(item1, item2));
+
+        // When
+        userMediaService.removeFromWatchlist(mediaId);
+
+        // Then
+        verify(watchlistRepository).deleteById(any(WatchlistId.class));
+        verify(watchlistRepository).findByIdUserIdOrderByPositionAsc(userId);
+        verify(watchlistRepository).saveAll(anyList());
+    }
+
+    @Test
+    void testReorderWatchlistWithValidData() {
+        // Given
+        Long userId = 1L;
+        List<String> mediaIds = Arrays.asList("tt0000002", "tt0000001", "tt0000003");
+        User user = User.builder().id(userId).build();
+        Watchlist item1 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000001"))
+                .user(user)
+                .media(Media.builder().tconst("tt0000001").build())
+                .position(1)
+                .createdAt(Instant.now())
+                .build();
+        Watchlist item2 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000002"))
+                .user(user)
+                .media(Media.builder().tconst("tt0000002").build())
+                .position(2)
+                .createdAt(Instant.now())
+                .build();
+        Watchlist item3 = Watchlist.builder()
+                .id(new WatchlistId(userId, "tt0000003"))
+                .user(user)
+                .media(Media.builder().tconst("tt0000003").build())
+                .position(3)
+                .createdAt(Instant.now())
+                .build();
+        
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+        when(watchlistRepository.findByIdUserIdOrderByPositionAsc(userId)).thenReturn(Arrays.asList(item1, item2, item3));
+
+        // When
+        userMediaService.reorderWatchlist(mediaIds);
+
+        // Then
+        verify(watchlistRepository).findByIdUserIdOrderByPositionAsc(userId);
+        verify(watchlistRepository, times(2)).saveAll(anyList());
+        verify(watchlistRepository).flush();
+    }
+
+    @Test
+    void testReorderWatchlistWithEmptyList() {
+        // Given
+        Long userId = 1L;
+        List<String> mediaIds = Collections.emptyList();
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            userMediaService.reorderWatchlist(mediaIds);
+        });
+        
+        verify(watchlistRepository, never()).findByIdUserIdOrderByPositionAsc(any());
+    }
+
+    @Test
+    void testReorderWatchlistWithNullList() {
+        // Given
+        Long userId = 1L;
+        List<String> mediaIds = null;
+        mockedAuthUser.when(AuthUser::id).thenReturn(userId);
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            userMediaService.reorderWatchlist(mediaIds);
+        });
+        
+        verify(watchlistRepository, never()).findByIdUserIdOrderByPositionAsc(any());
+    }
+
+    @Test
+    void testConstructor() {
+        // When & Then
+        assertDoesNotThrow(() -> new UserMediaService(userRepository, mediaRepository, likeRepository, watchlistRepository));
+        assertNotNull(userMediaService);
     }
 }

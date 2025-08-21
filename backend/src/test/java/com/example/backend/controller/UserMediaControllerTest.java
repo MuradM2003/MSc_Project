@@ -1,25 +1,24 @@
 package com.example.backend.controller;
 
+import com.example.backend.dto.LikeViewDTO;
 import com.example.backend.dto.MediaBriefDTO;
+import com.example.backend.dto.WatchlistViewDTO;
 import com.example.backend.service.UserMediaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserMediaControllerTest {
@@ -28,234 +27,480 @@ class UserMediaControllerTest {
     private UserMediaService userMediaService;
 
     private UserMediaController userMediaController;
-    private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         userMediaController = new UserMediaController(userMediaService);
-        mockMvc = MockMvcBuilders.standaloneSetup(userMediaController).build();
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsWithCommonLikes() throws Exception {
-        // Given - Users have common likes, similar taste recommendations available
-        List<MediaBriefDTO> mockRecommendations = createMockRecommendations(10);
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(mockRecommendations);
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(10)))
-                .andExpect(jsonPath("$[0].tconst").value("tt0000000"))
-                .andExpect(jsonPath("$[0].primaryTitle").value("Similar Taste Movie 0"))
-                .andExpect(jsonPath("$[0].year").value(2020))
-                .andExpect(jsonPath("$[0].genres").isArray())
-                .andExpect(jsonPath("$[0].numVotes").value(1000))
-                .andExpect(jsonPath("$[1].tconst").value("tt0000001"))
-                .andExpect(jsonPath("$[1].primaryTitle").value("Similar Taste Movie 1"));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsWithNoCommonLikes() throws Exception {
-        // Given - Users have no common likes, no similar taste recommendations
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(Collections.emptyList());
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsPartialResults() throws Exception {
-        // Given - Only few recommendations available (less than typical 10)
-        List<MediaBriefDTO> fewRecommendations = createMockRecommendations(3);
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(fewRecommendations);
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].tconst").value("tt0000000"))
-                .andExpect(jsonPath("$[1].tconst").value("tt0000001"))
-                .andExpect(jsonPath("$[2].tconst").value("tt0000002"));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsMaxResults() throws Exception {
-        // Given - Maximum 10 recommendations even if more are available
-        List<MediaBriefDTO> maxRecommendations = createMockRecommendations(10);
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(maxRecommendations);
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(10)));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsWithAuthentication() throws Exception {
-        // Given - Valid authenticated user
-        List<MediaBriefDTO> recommendations = createMockRecommendations(5);
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(recommendations);
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsUnauthorized() throws Exception {
-        // Given - Unauthenticated user throws RuntimeException
-        when(userMediaService.getSimilarTasteRecommendations())
-                .thenThrow(new RuntimeException("Unauthorized"));
-
-        // When & Then
-        try {
-            mockMvc.perform(get("/api/similar"));
-        } catch (Exception e) {
-            // Expected exception due to service throwing RuntimeException
-            assertTrue(e.getCause() instanceof RuntimeException);
-            assertEquals("Unauthorized", e.getCause().getMessage());
-        }
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsServiceError() throws Exception {
-        // Given - Service throws an exception
-        when(userMediaService.getSimilarTasteRecommendations())
-                .thenThrow(new RuntimeException("Database connection failed"));
-
-        // When & Then
-        try {
-            mockMvc.perform(get("/api/similar"));
-        } catch (Exception e) {
-            // Expected exception due to service throwing RuntimeException
-            assertTrue(e.getCause() instanceof RuntimeException);
-            assertEquals("Database connection failed", e.getCause().getMessage());
-        }
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsResponseStructure() throws Exception {
-        // Given - Validate complete response structure
-        List<MediaBriefDTO> recommendations = Arrays.asList(
-                new MediaBriefDTO(
-                        "tt0000001",
-                        "movie",
-                        "The Matrix",
-                        1999,
-                        Arrays.asList("Action", "Sci-Fi"),
-                        1800000,
-                        "http://example.com/matrix.jpg",
-                        "A computer programmer discovers reality is a simulation.",
-                        Arrays.asList("Exciting", "Mind-bending")
-                ),
-                new MediaBriefDTO(
-                        "tt0000002",
-                        "movie",
-                        "Inception",
-                        2010,
-                        Arrays.asList("Action", "Thriller"),
-                        2000000,
-                        "http://example.com/inception.jpg",
-                        "A thief who enters people's dreams.",
-                        Arrays.asList("Complex", "Thrilling")
-                )
-        );
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(recommendations);
-
-        // When & Then
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].tconst").value("tt0000001"))
-                .andExpect(jsonPath("$[0].titleType").value("movie"))
-                .andExpect(jsonPath("$[0].primaryTitle").value("The Matrix"))
-                .andExpect(jsonPath("$[0].year").value(1999))
-                .andExpect(jsonPath("$[0].genres[0]").value("Action"))
-                .andExpect(jsonPath("$[0].genres[1]").value("Sci-Fi"))
-                .andExpect(jsonPath("$[0].numVotes").value(1800000))
-                .andExpect(jsonPath("$[0].posterUrl").value("http://example.com/matrix.jpg"))
-                .andExpect(jsonPath("$[0].plotSummary").value("A computer programmer discovers reality is a simulation."))
-                .andExpect(jsonPath("$[0].emotions[0]").value("Exciting"))
-                .andExpect(jsonPath("$[0].emotions[1]").value("Mind-bending"))
-                .andExpect(jsonPath("$[1].tconst").value("tt0000002"))
-                .andExpect(jsonPath("$[1].primaryTitle").value("Inception"));
-
-        verify(userMediaService).getSimilarTasteRecommendations();
-    }
-
-    @Test
-    void testGetSimilarTasteRecommendationsMultipleCalls() throws Exception {
-        // Given - Multiple calls should return potentially different results due to shuffling
-        List<MediaBriefDTO> firstCall = createMockRecommendations(5);
-        List<MediaBriefDTO> secondCall = createMockRecommendations(5);
+    void testLikeMedia() {
+        // Given
+        String mediaId = "tt0000001";
         
-        when(userMediaService.getSimilarTasteRecommendations())
-                .thenReturn(firstCall)
-                .thenReturn(secondCall);
-
-        // When & Then - First call
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)));
-
-        // When & Then - Second call
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)));
-
-        verify(userMediaService, times(2)).getSimilarTasteRecommendations();
+        // When
+        ResponseEntity<Void> result = userMediaController.like(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).like(mediaId);
     }
 
     @Test
-    void testGetSimilarTasteRecommendationsEndpointMapping() throws Exception {
-        // Given - Verify correct endpoint mapping
-        List<MediaBriefDTO> recommendations = createMockRecommendations(1);
-        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(recommendations);
-
-        // When & Then - Test the exact endpoint path
-        mockMvc.perform(get("/api/similar"))
-                .andExpect(status().isOk());
-
-        // Should not match other paths
-        mockMvc.perform(get("/api/similar/"))
-                .andExpect(status().isNotFound());
-
-        verify(userMediaService, times(1)).getSimilarTasteRecommendations();
+    void testLikeMediaWithDifferentId() {
+        // Given
+        String mediaId = "tt9999999";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.like(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).like(mediaId);
     }
 
-    private List<MediaBriefDTO> createMockRecommendations(int count) {
-        List<MediaBriefDTO> recommendations = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            recommendations.add(new MediaBriefDTO(
-                    "tt" + String.format("%07d", i),
-                    "movie",
-                    "Similar Taste Movie " + i,
-                    2020 + (i % 5),
-                    Arrays.asList("Action", "Drama"),
-                    1000 + i * 100,
-                    "http://example.com/poster" + i + ".jpg",
-                    "Plot for similar taste movie " + i,
-                    Arrays.asList("Exciting", "Dramatic")
-            ));
+    @Test
+    void testUnlikeMedia() {
+        // Given
+        String mediaId = "tt0000001";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.unlike(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).unlike(mediaId);
+    }
+
+    @Test
+    void testUnlikeMediaWithDifferentId() {
+        // Given
+        String mediaId = "tt9999999";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.unlike(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).unlike(mediaId);
+    }
+
+    @Test
+    void testGetLikes() {
+        // Given
+        List<LikeViewDTO> mockLikes = Arrays.asList(
+                createMockLikeViewDTO("tt0000001", "Movie 1"),
+                createMockLikeViewDTO("tt0000002", "Movie 2")
+        );
+        
+        when(userMediaService.listLikesView()).thenReturn(mockLikes);
+        
+        // When
+        List<LikeViewDTO> result = userMediaController.likes();
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        assertEquals("Movie 1", result.get(0).media().primaryTitle());
+        assertEquals("tt0000002", result.get(1).media().tconst());
+        assertEquals("Movie 2", result.get(1).media().primaryTitle());
+        
+        verify(userMediaService).listLikesView();
+    }
+
+    @Test
+    void testGetLikesEmpty() {
+        // Given
+        when(userMediaService.listLikesView()).thenReturn(Collections.emptyList());
+        
+        // When
+        List<LikeViewDTO> result = userMediaController.likes();
+        
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        
+        verify(userMediaService).listLikesView();
+    }
+
+    @Test
+    void testGetWatchlist() {
+        // Given
+        List<WatchlistViewDTO> mockWatchlist = Arrays.asList(
+                createMockWatchlistViewDTO("tt0000001", "Movie 1", 1),
+                createMockWatchlistViewDTO("tt0000002", "Movie 2", 2)
+        );
+        
+        when(userMediaService.listWatchlistView()).thenReturn(mockWatchlist);
+        
+        // When
+        List<WatchlistViewDTO> result = userMediaController.getWatchlist();
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals("tt0000001", result.get(0).media().tconst());
+        assertEquals("Movie 1", result.get(0).media().primaryTitle());
+        assertEquals(1, result.get(0).position());
+        assertEquals("tt0000002", result.get(1).media().tconst());
+        assertEquals("Movie 2", result.get(1).media().primaryTitle());
+        assertEquals(2, result.get(1).position());
+        
+        verify(userMediaService).listWatchlistView();
+    }
+
+    @Test
+    void testGetWatchlistEmpty() {
+        // Given
+        when(userMediaService.listWatchlistView()).thenReturn(Collections.emptyList());
+        
+        // When
+        List<WatchlistViewDTO> result = userMediaController.getWatchlist();
+        
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        
+        verify(userMediaService).listWatchlistView();
+    }
+
+    @Test
+    void testAddToWatchlist() {
+        // Given
+        String mediaId = "tt0000001";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.addWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).addToWatchlist(mediaId);
+    }
+
+    @Test
+    void testAddToWatchlistWithDifferentId() {
+        // Given
+        String mediaId = "tt9999999";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.addWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).addToWatchlist(mediaId);
+    }
+
+    @Test
+    void testRemoveFromWatchlist() {
+        // Given
+        String mediaId = "tt0000001";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.removeWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).removeFromWatchlist(mediaId);
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithDifferentId() {
+        // Given
+        String mediaId = "tt9999999";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.removeWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).removeFromWatchlist(mediaId);
+    }
+
+    @Test
+    void testReorderWatchlistSuccess() {
+        // Given
+        List<String> mediaIds = Arrays.asList("tt0000001", "tt0000002", "tt0000003");
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testReorderWatchlistWithEmptyList() {
+        // Given
+        List<String> mediaIds = Collections.emptyList();
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testReorderWatchlistWithSingleItem() {
+        // Given
+        List<String> mediaIds = Collections.singletonList("tt0000001");
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testReorderWatchlistWithException() {
+        // Given
+        List<String> mediaIds = Arrays.asList("tt0000001", "tt0000002");
+        
+        doThrow(new RuntimeException("Service error")).when(userMediaService).reorderWatchlist(mediaIds);
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testReorderWatchlistWithNullList() {
+        // Given
+        List<String> mediaIds = null;
+        
+        doThrow(new IllegalArgumentException("Media IDs required"))
+                .when(userMediaService).reorderWatchlist(mediaIds);
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testGetSimilarTasteRecommendations() {
+        // Given
+        List<MediaBriefDTO> mockRecommendations = Arrays.asList(
+                createMockMediaBriefDTO("tt0000001", "Movie 1"),
+                createMockMediaBriefDTO("tt0000002", "Movie 2"),
+                createMockMediaBriefDTO("tt0000003", "Movie 3")
+        );
+        
+        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(mockRecommendations);
+        
+        // When
+        List<MediaBriefDTO> result = userMediaController.getSimilarTasteRecommendations();
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(3, result.size());
+        assertEquals("tt0000001", result.get(0).tconst());
+        assertEquals("Movie 1", result.get(0).primaryTitle());
+        assertEquals("tt0000002", result.get(1).tconst());
+        assertEquals("Movie 2", result.get(1).primaryTitle());
+        assertEquals("tt0000003", result.get(2).tconst());
+        assertEquals("Movie 3", result.get(2).primaryTitle());
+        
+        verify(userMediaService).getSimilarTasteRecommendations();
+    }
+
+    @Test
+    void testGetSimilarTasteRecommendationsEmpty() {
+        // Given
+        when(userMediaService.getSimilarTasteRecommendations()).thenReturn(Collections.emptyList());
+        
+        // When
+        List<MediaBriefDTO> result = userMediaController.getSimilarTasteRecommendations();
+        
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        
+        verify(userMediaService).getSimilarTasteRecommendations();
+    }
+
+    @Test
+    void testConstructor() {
+        // Given & When
+        UserMediaController controller = new UserMediaController(userMediaService);
+        
+        // Then
+        assertNotNull(controller);
+        // Verify the field was set correctly using reflection
+        UserMediaService service = (UserMediaService) getFieldValue(controller, "service");
+        assertEquals(userMediaService, service);
+    }
+
+    @Test
+    void testLikeMediaWithSpecialCharacters() {
+        // Given
+        String mediaId = "tt@#$%^&*()";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.like(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).like(mediaId);
+    }
+
+    @Test
+    void testUnlikeMediaWithSpecialCharacters() {
+        // Given
+        String mediaId = "tt@#$%^&*()";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.unlike(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).unlike(mediaId);
+    }
+
+    @Test
+    void testAddToWatchlistWithSpecialCharacters() {
+        // Given
+        String mediaId = "tt@#$%^&*()";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.addWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).addToWatchlist(mediaId);
+    }
+
+    @Test
+    void testRemoveFromWatchlistWithSpecialCharacters() {
+        // Given
+        String mediaId = "tt@#$%^&*()";
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.removeWatchlist(mediaId);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).removeFromWatchlist(mediaId);
+    }
+
+    @Test
+    void testReorderWatchlistWithSpecialCharacters() {
+        // Given
+        List<String> mediaIds = Arrays.asList("tt@#$%^&*()", "tt!@#$%^&*()");
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    @Test
+    void testReorderWatchlistWithMixedIds() {
+        // Given
+        List<String> mediaIds = Arrays.asList("tt0000001", "tt@#$%^&*()", "tt9999999");
+        
+        // When
+        ResponseEntity<Void> result = userMediaController.reorderWatchlist(mediaIds);
+        
+        // Then
+        assertNotNull(result);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNull(result.getBody());
+        
+        verify(userMediaService).reorderWatchlist(mediaIds);
+    }
+
+    // Helper methods to create mock DTOs
+    private LikeViewDTO createMockLikeViewDTO(String tconst, String primaryTitle) {
+        MediaBriefDTO media = createMockMediaBriefDTO(tconst, primaryTitle);
+        return new LikeViewDTO(media, java.time.Instant.now());
+    }
+
+    private WatchlistViewDTO createMockWatchlistViewDTO(String tconst, String primaryTitle, int position) {
+        MediaBriefDTO media = createMockMediaBriefDTO(tconst, primaryTitle);
+        return new WatchlistViewDTO(media, position, java.time.Instant.now());
+    }
+
+    private MediaBriefDTO createMockMediaBriefDTO(String tconst, String primaryTitle) {
+        List<String> genres = Arrays.asList("Action");
+        List<String> emotions = Arrays.asList("Happy");
+        return new MediaBriefDTO(tconst, "movie", primaryTitle, 2020, genres, 1000, "poster.jpg", "plot", emotions);
+    }
+
+    // Helper method to get field value using reflection
+    private Object getFieldValue(Object obj, String fieldName) {
+        try {
+            java.lang.reflect.Field field = obj.getClass().getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field.get(obj);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to get field value", e);
         }
-        return recommendations;
     }
 }

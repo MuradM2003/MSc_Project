@@ -283,18 +283,293 @@ class RecommendationServiceTest {
         verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
     }
 
+    // NEW TESTS FOR BETTER COVERAGE
+
+    @Test
+    void testGetRecommendationsWithNullFilters() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithZeroMinVotes() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, 0, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithVeryHighMinVotes() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, 1000000, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithVeryLowMaxVotes() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, 100, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithSingleGenre() {
+        // Given
+        List<String> singleGenre = Collections.singletonList("Action");
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                singleGenre, null, null, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithSingleYear() {
+        // Given
+        List<Integer> singleYear = Collections.singletonList(2020);
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, singleYear, null, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithSingleMood() {
+        // Given
+        List<String> singleMood = Collections.singletonList("Happy");
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, singleMood, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithPageZero() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, 0
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithNegativePage() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, -1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithVeryHighPage() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(5); // Only 5 items
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, 100
+        );
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty()); // Should be empty for very high page number
+    }
+
+    @Test
+    void testGetRecommendationsWithExactPageSize() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(10); // Exactly PAGE_SIZE items
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithLessThanPageSize() {
+        // Given
+        List<Media> mockMediaList = createMockMediaList(7); // Less than PAGE_SIZE items
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                null, null, null, null, null, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(7, result.size()); // Should return all available items
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
+    @Test
+    void testGetRecommendationsWithMixedFilterTypes() {
+        // Given - Mix of null, empty, and populated filters
+        List<String> genres = Arrays.asList("Action");
+        List<Integer> years = null;
+        List<String> moods = Collections.emptyList();
+        Integer minVotes = 1000;
+        Integer maxVotes = null;
+        
+        List<Media> mockMediaList = createMockMediaList(15);
+        Page<Media> mockPage = new PageImpl<>(mockMediaList);
+        
+        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(mockPage);
+
+        // When
+        List<Media> result = recommendationService.getRecommendations(
+                genres, years, moods, minVotes, maxVotes, 1
+        );
+
+        // Then
+        assertNotNull(result);
+        assertEquals(10, result.size());
+        verify(mediaRepository).findAll(any(Specification.class), eq(PageRequest.of(0, 25000)));
+    }
+
     private List<Media> createMockMediaList(int size) {
+        return createMockMediaListWithOffset(size, 0);
+    }
+
+    private List<Media> createMockMediaListWithOffset(int size, int offset) {
         List<Media> mediaList = new ArrayList<>();
         for (int i = 0; i < size; i++) {
+            int index = i + offset;
             Media media = Media.builder()
-                    .tconst("tt" + String.format("%07d", i))
-                    .primaryTitle("Test Movie " + i)
-                    .year(2020 + (i % 3))
+                    .tconst("tt" + String.format("%07d", index))
+                    .primaryTitle("Test Movie " + index)
+                    .year(2020 + (index % 3))
                     .genres("[\"Action\", \"Drama\"]")
-                    .numVotes(1000 + i * 100)
+                    .numVotes(1000 + index * 100)
                     .predictedEmotions("[\"Happy\", \"Exciting\"]")
-                    .plotSummary("Test plot " + i)
-                    .posterUrl("http://example.com/poster" + i + ".jpg")
+                    .plotSummary("Test plot " + index)
+                    .posterUrl("http://example.com/poster" + index + ".jpg")
                     .build();
             mediaList.add(media);
         }
