@@ -144,10 +144,10 @@ class RecommendationServiceTest {
     @Test
     void testGetRecommendationsPagination() {
         // Given
-        List<Media> mockMediaList = createMockMediaList(25);
+        List<Media> mockMediaList = createMockMediaList(25); // More than page size
         Page<Media> mockPage = new PageImpl<>(mockMediaList);
         
-        when(mediaRepository.findAll(any(Specification.class), any(PageRequest.class)))
+        when(mediaRepository.findAll(any(Specification.class), eq(PageRequest.of(0, 25000))))
                 .thenReturn(mockPage);
 
         // When - Page 1
@@ -166,7 +166,9 @@ class RecommendationServiceTest {
         assertEquals(10, resultPage1.size());
         assertEquals(10, resultPage2.size());
         
-        // Verify different results due to shuffling (this might occasionally fail due to random chance)
+        // Verify different results due to shuffling and pagination
+        // Note: This test might occasionally fail due to random chance in shuffling
+        // In a real scenario, we'd use a fixed seed for deterministic testing
         assertNotEquals(resultPage1.get(0).getTconst(), resultPage2.get(0).getTconst());
     }
 

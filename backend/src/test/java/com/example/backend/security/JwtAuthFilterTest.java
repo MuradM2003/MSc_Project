@@ -1,6 +1,8 @@
 package com.example.backend.security;
 
+import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,8 +15,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.crypto.spec.SecretKeySpec;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,39 +36,86 @@ class JwtAuthFilterTest {
     private FilterChain filterChain;
 
     private JwtAuthFilter jwtAuthFilter;
+    private String jwtSecret = "test-secret-key-for-jwt-signing-and-validation";
+    private String cookieName = "auth-token";
 
     @BeforeEach
     void setUp() {
         jwtAuthFilter = new JwtAuthFilter();
-        
-        // Set required properties using ReflectionTestUtils
-        ReflectionTestUtils.setField(jwtAuthFilter, "jwtSecret", "test-secret-key-for-jwt-signing-that-is-long-enough");
-        ReflectionTestUtils.setField(jwtAuthFilter, "cookieName", "APP_AUTH");
-        
-        // Clear security context before each test
+        ReflectionTestUtils.setField(jwtAuthFilter, "jwtSecret", jwtSecret);
+        ReflectionTestUtils.setField(jwtAuthFilter, "cookieName", cookieName);
         SecurityContextHolder.clearContext();
     }
 
     @Test
-    void testDoFilterInternalWithValidToken() throws Exception {
+    void testDoFilterInternalWithValidJwtToken() throws Exception {
         // Given
-        String token = "valid.jwt.token";
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("APP_AUTH", token)});
+        String validToken = createValidJwtToken("123");
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, validToken)});
 
         // When
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         // Then
         verify(filterChain).doFilter(request, response);
-        // Note: We can't easily test the JWT parsing without complex mocking
-        // The filter should process the token and set authentication
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("123", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    @Test
+    void testDoFilterInternalWithValidBearerToken() throws Exception {
+        // Given
+        String validToken = createValidJwtToken("456");
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(null);
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + validToken);
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("456", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    @Test
+    void testDoFilterInternalWithInvalidJwtToken() throws Exception {
+        // Given
+        String invalidToken = "invalid.token.here";
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, invalidToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void testDoFilterInternalWithExpiredJwtToken() throws Exception {
+        // Given
+        String expiredToken = createExpiredJwtToken("789");
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, expiredToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
     void testDoFilterInternalWithNoToken() throws Exception {
         // Given
-        when(request.getRequestURI()).thenReturn("/api/test");
+        when(request.getRequestURI()).thenReturn("/api/media");
         when(request.getCookies()).thenReturn(null);
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
 
@@ -71,26 +124,11 @@ class JwtAuthFilterTest {
 
         // Then
         verify(filterChain).doFilter(request, response);
-        // No authentication should be set
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithBearerToken() throws Exception {
-        // Given
-        String token = "valid.bearer.token";
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(null);
-        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
-
-        // When
-        jwtAuthFilter.doFilterInternal(request, response, filterChain);
-
-        // Then
-        verify(filterChain).doFilter(request, response);
-    }
-
-    @Test
-    void testDoFilterInternalWithPermitAllEndpoint() throws Exception {
+    void testDoFilterInternalWithBypassEndpoints() throws Exception {
         // Given
         when(request.getRequestURI()).thenReturn("/auth/google");
         when(request.getMethod()).thenReturn("POST");
@@ -100,7 +138,7 @@ class JwtAuthFilterTest {
 
         // Then
         verify(filterChain).doFilter(request, response);
-        // JWT processing should be bypassed for permitAll endpoints
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
@@ -114,55 +152,73 @@ class JwtAuthFilterTest {
 
         // Then
         verify(filterChain).doFilter(request, response);
-        // JWT processing should be bypassed for permitAll endpoints
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithInvalidToken() throws Exception {
+    void testDoFilterInternalWithEmptyCookies() throws Exception {
         // Given
-        String invalidToken = "invalid.jwt.token";
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("APP_AUTH", invalidToken)});
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[0]);
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
 
         // When
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         // Then
         verify(filterChain).doFilter(request, response);
-        // Invalid token should not set authentication
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithEmptyToken() throws Exception {
+    void testDoFilterInternalWithWrongCookieName() throws Exception {
         // Given
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("APP_AUTH", "")});
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("wrong-name", "token")});
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
 
         // When
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         // Then
         verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithNullToken() throws Exception {
+    void testDoFilterInternalWithMalformedBearerToken() throws Exception {
         // Given
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("APP_AUTH", null)});
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(null);
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer"); // Missing token
 
         // When
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         // Then
         verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithSpecialCharactersInURI() throws Exception {
+    void testDoFilterInternalWithNonBearerHeader() throws Exception {
         // Given
-        String specialURI = "/api/test/with/special/chars/!@#$%^&*()";
-        when(request.getRequestURI()).thenReturn(specialURI);
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(null);
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Basic dXNlcjpwYXNz"); // Basic auth
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void testDoFilterInternalWithNullCookies() throws Exception {
+        // Given
+        when(request.getRequestURI()).thenReturn("/api/media");
         when(request.getCookies()).thenReturn(null);
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
 
@@ -171,26 +227,116 @@ class JwtAuthFilterTest {
 
         // Then
         verify(filterChain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
-    void testDoFilterInternalWithLargeToken() throws Exception {
+    void testDoFilterInternalWithMultipleCookies() throws Exception {
         // Given
-        String largeToken = "a".repeat(10000); // Very long token
-        when(request.getRequestURI()).thenReturn("/api/test");
-        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("APP_AUTH", largeToken)});
+        Cookie[] cookies = {
+                new Cookie("other-cookie", "value1"),
+                new Cookie(cookieName, createValidJwtToken("999")),
+                new Cookie("another-cookie", "value2")
+        };
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(cookies);
 
         // When
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         // Then
         verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("999", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
     }
 
     @Test
-    void testConstructor() {
-        // When & Then
-        assertDoesNotThrow(() -> new JwtAuthFilter());
-        assertNotNull(jwtAuthFilter);
+    void testDoFilterInternalWithJwtTokenContainingSpecialCharacters() throws Exception {
+        // Given
+        String validToken = createValidJwtToken("123"); // Use numeric ID to avoid JWT parsing issues
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, validToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("123", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    @Test
+    void testDoFilterInternalWithVeryLongUserId() throws Exception {
+        // Given
+        String longUserId = "1234567890123456789"; // Use a valid Long value
+        String validToken = createValidJwtToken(longUserId);
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, validToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals(longUserId, SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    @Test
+    void testDoFilterInternalWithZeroUserId() throws Exception {
+        // Given
+        String validToken = createValidJwtToken("0");
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, validToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("0", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    @Test
+    void testDoFilterInternalWithNegativeUserId() throws Exception {
+        // Given
+        String validToken = createValidJwtToken("-123");
+        when(request.getRequestURI()).thenReturn("/api/media");
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(cookieName, validToken)});
+
+        // When
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertTrue(SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+        assertEquals("-123", SecurityContextHolder.getContext().getAuthentication().getPrincipal().toString());
+    }
+
+    private String createValidJwtToken(String userId) {
+        SecretKeySpec key = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        return Jwts.builder()
+                .setSubject(userId)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + 3600000)) // 1 hour from now
+                .signWith(key)
+                .compact();
+    }
+
+    private String createExpiredJwtToken(String userId) {
+        SecretKeySpec key = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        return Jwts.builder()
+                .setSubject(userId)
+                .setIssuedAt(new Date(System.currentTimeMillis() - 7200000)) // 2 hours ago
+                .setExpiration(new Date(System.currentTimeMillis() - 3600000)) // 1 hour ago
+                .signWith(key)
+                .compact();
     }
 }

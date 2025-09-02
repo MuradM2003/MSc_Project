@@ -4,6 +4,7 @@ import com.example.backend.model.User;
 import com.example.backend.repository.UserRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -209,6 +210,69 @@ class AuthServiceTest {
         assertThrows(IllegalArgumentException.class, () -> {
             authService.getUserFromToken(token);
         });
+    }
+
+    @Test
+    void testCreateJwtMethod() throws Exception {
+        // Given
+        Long userId = 1L;
+        String email = "test@example.com";
+        String name = "Test User";
+        
+        // When - Call the private createJwt method using reflection
+        String jwt = (String) ReflectionTestUtils.invokeMethod(authService, "createJwt", userId, email, name);
+        
+        // Then
+        assertNotNull(jwt);
+        assertTrue(jwt.length() > 0);
+        
+        // Verify the JWT can be parsed
+        SecretKeySpec key = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), SignatureAlgorithm.HS256.getJcaName());
+        var claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(jwt)
+                .getBody();
+        
+        assertEquals(String.valueOf(userId), claims.getSubject());
+        assertEquals(email, claims.get("email"));
+        assertEquals(name, claims.get("name"));
+    }
+
+    @Test
+    void testSetCookieMethod() throws Exception {
+        // Given
+        String jwt = "test.jwt.token";
+        
+        // When - Call the private setCookie method using reflection
+        ReflectionTestUtils.invokeMethod(authService, "setCookie", response, jwt);
+        
+        // Then
+        Cookie[] cookies = response.getCookies();
+        assertNotNull(cookies);
+        assertTrue(cookies.length > 0);
+        assertEquals("APP_AUTH", cookies[0].getName());
+        assertEquals(jwt, cookies[0].getValue());
+        assertTrue(cookies[0].isHttpOnly());
+        assertFalse(cookies[0].getSecure());
+        assertEquals("/", cookies[0].getPath());
+        assertEquals(3600, cookies[0].getMaxAge());
+    }
+
+    @Test
+    void testSetCookieMethodWithSecureFlag() throws Exception {
+        // Given
+        String jwt = "test.jwt.token";
+        ReflectionTestUtils.setField(authService, "cookieSecure", true);
+        
+        // When - Call the private setCookie method using reflection
+        ReflectionTestUtils.invokeMethod(authService, "setCookie", response, jwt);
+        
+        // Then
+        Cookie[] cookies = response.getCookies();
+        assertNotNull(cookies);
+        assertTrue(cookies.length > 0);
+        assertTrue(cookies[0].getSecure());
     }
 
     @Test

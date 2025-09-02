@@ -531,4 +531,144 @@ class MediaSpecificationsTest {
         assertNotNull(spec1);
         assertNotNull(spec2);
     }
+
+    @Test
+    void testSpecificationWithVeryLongStrings() {
+        // Test specifications with very long strings
+        String longGenre = "a".repeat(1000);
+        String longMood = "b".repeat(1000);
+        
+        List<String> longGenres = Arrays.asList(longGenre);
+        List<String> longMoods = Arrays.asList(longMood);
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(longGenres);
+        Specification<Media> spec2 = MediaSpecifications.hasExactMoods(longMoods);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
+
+    @Test
+    void testSpecificationWithEmptyStrings() {
+        // Test specifications with empty strings
+        List<String> emptyStringGenres = Arrays.asList("", "Action", "");
+        List<String> emptyStringMoods = Arrays.asList("", "Happy", "");
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(emptyStringGenres);
+        Specification<Media> spec2 = MediaSpecifications.hasExactMoods(emptyStringMoods);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
+
+    @Test
+    void testSpecificationWithWhitespaceStrings() {
+        // Test specifications with whitespace strings
+        List<String> whitespaceGenres = Arrays.asList("   ", "Action", "  ");
+        List<String> whitespaceMoods = Arrays.asList("   ", "Happy", "  ");
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(whitespaceGenres);
+        Specification<Media> spec2 = MediaSpecifications.hasExactMoods(whitespaceMoods);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
+
+    @Test
+    void testSpecificationWithVeryLargeNumbers() {
+        // Test specifications with very large numbers
+        List<Integer> veryLargeYears = Arrays.asList(9999, 10000, 10001);
+        
+        Specification<Media> spec = MediaSpecifications.hasAnyYear(veryLargeYears);
+        
+        assertNotNull(spec);
+    }
+
+    @Test
+    void testSpecificationWithSingleElement() {
+        // Test specifications with single element
+        List<String> singleGenre = Collections.singletonList("Action");
+        List<Integer> singleYear = Collections.singletonList(2020);
+        List<String> singleMood = Collections.singletonList("Happy");
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(singleGenre);
+        Specification<Media> spec2 = MediaSpecifications.hasAnyYear(singleYear);
+        Specification<Media> spec3 = MediaSpecifications.hasExactMoods(singleMood);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+        assertNotNull(spec3);
+    }
+
+    @Test
+    void testSpecificationWithNullAndEmptyMixed() {
+        // Test specifications with mixed null and empty values
+        List<String> mixedGenres = Arrays.asList(null, "Action", "");
+        List<Integer> mixedYears = Arrays.asList(null, 2020, 0);
+        List<String> mixedMoods = Arrays.asList(null, "Happy", "");
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(mixedGenres);
+        Specification<Media> spec2 = MediaSpecifications.hasAnyYear(mixedYears);
+        Specification<Media> spec3 = MediaSpecifications.hasExactMoods(mixedMoods);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+        assertNotNull(spec3);
+    }
+
+    @Test
+    void testSpecificationWithNegativeVotes() {
+        // Test specifications with negative votes
+        Specification<Media> spec1 = MediaSpecifications.hasMinVotes(-100);
+        Specification<Media> spec2 = MediaSpecifications.hasMaxVotes(-100);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
+
+    @Test
+    void testSpecificationWithExtremeValues() {
+        // Test specifications with extreme values
+        Specification<Media> spec1 = MediaSpecifications.hasMinVotes(Integer.MIN_VALUE);
+        Specification<Media> spec2 = MediaSpecifications.hasMaxVotes(Integer.MAX_VALUE);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
+
+    @Test
+    void testSpecificationWithDuplicateValues() {
+        // Test specifications with duplicate values
+        List<String> duplicateGenres = Arrays.asList("Action", "Action", "Adventure");
+        List<Integer> duplicateYears = Arrays.asList(2020, 2020, 2021);
+        List<String> duplicateMoods = Arrays.asList("Happy", "Happy", "Exciting");
+        
+        Specification<Media> spec1 = MediaSpecifications.hasExactGenres(duplicateGenres);
+        Specification<Media> spec2 = MediaSpecifications.hasAnyYear(duplicateYears);
+        Specification<Media> spec3 = MediaSpecifications.hasExactMoods(duplicateMoods);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+        assertNotNull(spec3);
+    }
+
+    @Test
+    void testSpecificationWithNegativeYears() {
+        // Test specifications with negative years
+        List<Integer> negativeYears = Arrays.asList(-2020, -2021, -2022);
+        
+        Specification<Media> spec = MediaSpecifications.hasAnyYear(negativeYears);
+        
+        assertNotNull(spec);
+    }
+
+    @Test
+    void testSpecificationWithZeroValues() {
+        // Test specifications with zero values
+        Specification<Media> spec1 = MediaSpecifications.hasMinVotes(0);
+        Specification<Media> spec2 = MediaSpecifications.hasMaxVotes(0);
+        
+        assertNotNull(spec1);
+        assertNotNull(spec2);
+    }
 }
